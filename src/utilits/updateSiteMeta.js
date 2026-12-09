@@ -1,5 +1,6 @@
 // One brand for the whole Let's Run site: tab title + favicon.
-const FAVICON = "/favicon.jpg";
+// PNG with a transparent background (a JPG always shows a white box). ?v= forces browsers to drop the old cached icon.
+const FAVICON = "/favicon-192.png?v=2";
 const TITLE = "Let's Run";
 
 export const updateSiteMeta = () => {
@@ -11,6 +12,6 @@ export const updateSiteMeta = () => {
     favicon.rel = "icon";
     document.head.appendChild(favicon);
   }
-  favicon.type = "image/jpeg";
+  favicon.type = "image/png";
   favicon.href = FAVICON;
 };

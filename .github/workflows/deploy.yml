@@ -1,0 +1,53 @@
+# Every push to "main" builds the site and publishes ONLY the built files (dist)
+# to the "release" branch. Plesk pulls that branch straight into the subdomain
+# folder, so the server needs no Node.js and nobody uploads dist by hand.
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Publish dist to the release branch
+        run: |
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@users.noreply.github.com"
+          REMOTE="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+
+          if git ls-remote --exit-code --heads "$REMOTE" release >/dev/null 2>&1; then
+            git clone --depth 1 --branch release "$REMOTE" /tmp/release
+          else
+            mkdir /tmp/release
+            git -C /tmp/release init -b release
+            git -C /tmp/release remote add origin "$REMOTE"
+          fi
+
+          rsync -a --delete --exclude=.git dist/ /tmp/release/
+          cd /tmp/release
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+          else
+            git commit -m "Build ${GITHUB_SHA::7}"
+            git push origin release
+          fi
