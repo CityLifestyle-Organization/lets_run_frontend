@@ -1,0 +1,212 @@
+/* Run Report: "Run" select in the page header (next to the Registration switch). */
+.runReportPage__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.runReportPage__select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px 0 16px;
+  background-color: #f2f3f6;
+  border: 1px solid #e3e6ee;
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.runReportPage__select:hover {
+  border-color: #c9d2e6;
+}
+
+.runReportPage__select:focus-within {
+  border-color: #3a7bd5;
+  box-shadow: 0 0 0 3px rgba(58, 123, 213, 0.16);
+}
+
+.runReportPage__selectLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7b869e;
+  white-space: nowrap;
+}
+
+.runReportPage__selectInput {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  min-width: 210px;
+  max-width: 320px;
+  padding: 0 26px 0 0;
+  border: none;
+  outline: none;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231b2a4e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1b2a4e;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 767px) {
+  .runReportPage__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .runReportPage__select {
+    width: 100%;
+  }
+
+  .runReportPage__selectInput {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+
+/* ---------- Run picker (custom dropdown) ---------- */
+.runPicker {
+  position: relative;
+}
+
+.runPicker__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  min-width: 260px;
+  padding: 0 14px 0 16px;
+  background: #f2f3f6;
+  border: 1px solid #e3e6ee;
+  border-radius: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.runPicker__button:hover {
+  border-color: #c9d2e6;
+}
+
+.runPicker__button--open,
+.runPicker__button:focus-visible {
+  outline: none;
+  background: #ffffff;
+  border-color: #3a7bd5;
+  box-shadow: 0 0 0 3px rgba(58, 123, 213, 0.16);
+}
+
+.runPicker__label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7b869e;
+}
+
+.runPicker__value {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1b2a4e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.runPicker__chevron {
+  flex: none;
+  font-size: 12px;
+  color: #1b2a4e;
+  transition: transform 0.18s ease;
+}
+
+.runPicker__button--open .runPicker__chevron {
+  transform: rotate(180deg);
+}
+
+.runPicker__tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #c0392b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.runPicker__list {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #e3e6ee;
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(27, 42, 78, 0.16);
+}
+
+.runPicker__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1b2a4e;
+  cursor: pointer;
+}
+
+.runPicker__item--active {
+  background: #f2f5fb;
+}
+
+.runPicker__item--selected {
+  color: #2a62b0;
+  font-weight: 600;
+}
+
+.runPicker__itemText {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.runPicker__check {
+  flex: none;
+  font-size: 12px;
+  color: #3a7bd5;
+}
+
+@media (max-width: 767px) {
+  .runPicker,
+  .runPicker__button {
+    width: 100%;
+  }
+
+  .runPicker__button {
+    min-width: 0;
+  }
+}
