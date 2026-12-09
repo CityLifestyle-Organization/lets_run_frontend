@@ -75,10 +75,10 @@ export default function Sidebar() {
       <aside className={`sidebar ${isOpen ? "open" : ""}`}>
         <div className="sidebarHeader">
           <div className="logoWrap">
-            <img src={logo} alt="Let's Run" className="logoIcon" />
+            <img src={logo} alt="City Lifestyle" className="logoIcon" />
             <div className="logoText">
-              <span className="logoShubh">Let's</span>
-              <span className="logoHindi">Run</span>
+              <span className="logoShubh">City</span>
+              <span className="logoHindi">Lifestyle</span>
             </div>
           </div>
 

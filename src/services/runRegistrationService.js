@@ -23,7 +23,12 @@ export const RUN_DISTANCES = [
 ];
 
 // The link the person opens from WhatsApp.
-export const buildRunLink = (token) => `${window.location.origin}/run/${token}`;
+// Link the admin copies for a person. Uses the live website (VITE_PUBLIC_SITE_URL) so a link
+// copied while working on localhost still opens for the customer.
+const siteBase = () =>
+  String(import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin).replace(/\/+$/, "");
+
+export const buildRunLink = (token) => `${siteBase()}/run/${token}`;
 
 /* =========================================================
    ADMIN (login needed)
