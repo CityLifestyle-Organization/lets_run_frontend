@@ -1,0 +1,1 @@
+const t=(c,n)=>{const o=window.URL.createObjectURL(c),e=document.createElement("a");e.href=o,e.download=n,document.body.appendChild(e),e.click(),e.remove(),window.URL.revokeObjectURL(o)};export{t as s};
