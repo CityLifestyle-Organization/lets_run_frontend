@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5001/api";
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? "http://localhost:5001/api" : "");
 
 // Dedicated axios instance for the public (no-login) registration flow.
 // Deliberately NOT the same `api` instance exported from `./axios.js`,
