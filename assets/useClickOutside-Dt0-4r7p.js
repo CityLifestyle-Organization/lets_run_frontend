@@ -1,0 +1,1 @@
+import{r as t}from"./index-BkdIQQGr.js";function o(e,n){const r=t.useRef(n);t.useEffect(()=>{r.current=n}),t.useEffect(()=>{const u=c=>{e.current&&!e.current.contains(c.target)&&r.current()};return document.addEventListener("mousedown",u),()=>document.removeEventListener("mousedown",u)},[e])}export{o as u};
