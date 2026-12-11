@@ -8,7 +8,9 @@ import { useNavigate } from "react-router-dom";
 import { clearAuth, getProfile } from "../redux/auth/authSlice";
 import Swal from "sweetalert2";
 
-export default function Header({ title = "Dashboard" }) {
+// headerExtra: optional node shown on the right side of the header, before Scan QR
+// (the Dashboard puts the Run / event select here).
+export default function Header({ title = "Dashboard", headerExtra = null }) {
   const [openScanner, setOpenScanner] = useState(false);
 
   const profile = useSelector((state) => state.auth.profile);
@@ -122,6 +124,9 @@ export default function Header({ title = "Dashboard" }) {
         <span className="pageTitle">{title}</span>
 
         <div className="headerRight">
+          {/* Page specific control (e.g. the Run select on the Dashboard) */}
+          {headerExtra && <div className="headerExtra">{headerExtra}</div>}
+
           {/* Scan QR */}
           {canScanQr && (
             <button

@@ -57,6 +57,16 @@ const dayLabel = (value) => {
   return `${ordinal(Number(get("day")))} ${get("month").toUpperCase()} ${get("year")}`;
 };
 
+// Pass background set on the event (Create / Edit Event). Nothing set -> the CSS default.
+const backgroundVars = (bg) => {
+  const desktop = bg?.desktop || "";
+  const mobile = bg?.mobile || desktop;
+  const vars = {};
+  if (mobile) vars["--rt-bg-mobile"] = `url("${mobile}")`;
+  if (desktop) vars["--rt-bg-desktop"] = `url("${desktop}")`;
+  return vars;
+};
+
 export default function RunTicket({ invite }) {
   useMontserrat();
   const { event } = invite;
@@ -94,7 +104,7 @@ export default function RunTicket({ invite }) {
   };
 
   return (
-    <div className="runTicket">
+    <div className="runTicket" style={backgroundVars(event.passBackground)}>
       <main className="runTicket__pass">
         <section className="runTicket__part runTicket__part--top">
           <span className="runTicket__badge">

@@ -52,6 +52,16 @@ const prettyDate = (value) => {
   return month ? `${ordinal(day)} ${month} ${m[3]}` : String(value).toUpperCase();
 };
 
+// Background set on the event (Create / Edit Event). Nothing set -> the CSS default.
+const backgroundVars = (bg) => {
+  const desktop = bg?.desktop || "";
+  const mobile = bg?.mobile || desktop;
+  const vars = {};
+  if (mobile) vars["--lr-bg-mobile"] = `url("${mobile}")`;
+  if (desktop) vars["--lr-bg-desktop"] = `url("${desktop}")`;
+  return vars;
+};
+
 export default function PublicLetsRun() {
   useMontserrat();
   const [info, setInfo] = useState(null);
@@ -143,7 +153,7 @@ export default function PublicLetsRun() {
   const timeText = info?.time ? `${String(info.time).toUpperCase()} ONWARDS` : "";
 
   return (
-    <div className="letsRun">
+    <div className="letsRun" style={backgroundVars(info?.background)}>
       <div className="letsRun__top">
         <img className="letsRun__cityLogo" src={cityLogo} alt="City Lifestyle" />
         <img className="letsRun__socialLogo" src={socialLogo} alt="Social Gathering" />

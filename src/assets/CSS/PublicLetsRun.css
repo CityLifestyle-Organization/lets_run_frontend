@@ -14,7 +14,7 @@
   flex-direction: column;
   align-items: center;
   padding: 18px 16px 48px;
-  background: #050505 url("../images/run/bg-mobile.jpg") center top / cover no-repeat;
+  background: #050505 var(--lr-bg-mobile, url("../images/run/bg-mobile.jpg")) center top / cover no-repeat;
   font-family: "Montserrat", "Poppins", sans-serif;
   color: #ffffff;
 }
@@ -22,7 +22,7 @@
 @media (min-width: 768px) {
   .letsRun {
     padding: 36px 24px 90px;
-    background-image: url("../images/run/bg-desktop.jpg");
+    background-image: var(--lr-bg-desktop, url("../images/run/bg-desktop.jpg"));
   }
 }
 

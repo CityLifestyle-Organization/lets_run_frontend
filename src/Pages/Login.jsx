@@ -1,5 +1,5 @@
 import "../assets/CSS/Login.css";
-import logo from "../assets/images/logo/city-lifestyle-logo.jpg";
+import logo from "../assets/images/run/lets-run-white.png";
 import { useState, useEffect } from "react";
 import {
   Alert,
@@ -361,7 +361,7 @@ const Login = () => {
 
             <img
               src={logo}
-              alt="City Lifestyle"
+              alt="Let's Run"
               className="emsLogin__logo"
             />
 
@@ -404,7 +404,7 @@ const Login = () => {
             <div className="emsLogin__mobileBrand">
               <img
                 src={logo}
-                alt="City Lifestyle"
+                alt="Let's Run"
                 className="emsLogin__mobileLogo"
               />
             </div>

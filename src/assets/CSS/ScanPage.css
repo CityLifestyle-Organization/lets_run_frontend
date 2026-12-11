@@ -49,11 +49,9 @@
 }
 
 .scanPage__logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 0 0 2px rgba(74, 144, 194, 0.35);
+  width: auto;
+  height: 34px;
+  object-fit: contain;
   flex-shrink: 0;
 }
 

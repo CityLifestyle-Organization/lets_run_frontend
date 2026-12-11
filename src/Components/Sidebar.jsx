@@ -3,13 +3,13 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 import { MdDashboard, MdClose, MdKeyboardArrowDown } from "react-icons/md";
-import { FaUsers, FaRunning } from "react-icons/fa";
+import { FaUsers, FaRunning, FaAddressBook } from "react-icons/fa";
 import { BsCalendarEventFill } from "react-icons/bs";
 
 import "../assets/CSS/Sidebar.css";
-import logo from "../assets/images/logo/city-lifestyle-logo.jpg";
+import logo from "../assets/images/run/lets-run-white.png";
 
-// Let's Run admin: only these four items.
+// Let's Run admin: only these items.
 const menuItems = [
   { label: "Dashboard", icon: <MdDashboard />, path: "/dashboard" },
   {
@@ -23,6 +23,7 @@ const menuItems = [
   },
   { label: "Event", icon: <BsCalendarEventFill />, path: "/event" },
   { label: "Run Report", icon: <FaRunning />, path: "/run-report" },
+  { label: "Contact Book", icon: <FaAddressBook />, path: "/contact-book" },
 ];
 
 export default function Sidebar() {
@@ -75,11 +76,7 @@ export default function Sidebar() {
       <aside className={`sidebar ${isOpen ? "open" : ""}`}>
         <div className="sidebarHeader">
           <div className="logoWrap">
-            <img src={logo} alt="City Lifestyle" className="logoIcon" />
-            <div className="logoText">
-              <span className="logoShubh">City</span>
-              <span className="logoHindi">Lifestyle</span>
-            </div>
+            <img src={logo} alt="Let's Run" className="logoIcon" />
           </div>
 
           <button type="button" className="closeButton" onClick={closeSidebar} aria-label="Close sidebar">

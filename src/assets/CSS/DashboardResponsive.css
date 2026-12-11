@@ -5,9 +5,8 @@
    auto-fit(300px) grid, whatever the CSS import order is. */
 
 /* 12-column grid, every row filled:
-     Row 1: Booking (4)      + Booking - Quantity Wise (8)
-     Row 2: Entry Report (4) + Attendance Confirmation (8)
-     Row 3: Crew (12) */
+     Row 1: Registered (4) + Registered, Not Scanned (4) + Scanned (4)
+     Row 2: Attendance Confirmation (12) */
 .dashboardPage .dashSections {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -15,29 +14,34 @@
   align-items: stretch;
 }
 
-.dashboardPage .dashSection--booking,
-.dashboardPage .dashSection--entry {
+.dashboardPage .dashSection--registered,
+.dashboardPage .dashSection--notScanned,
+.dashboardPage .dashSection--scanned {
   grid-column: span 4;
 }
 
-.dashboardPage .dashSection--quantity,
-.dashboardPage .dashSection--attendance {
-  grid-column: span 8;
-}
-
+.dashboardPage .dashSection--attendance,
 .dashboardPage .dashSection--crew,
 .dashboardPage .dashSection--run {
   grid-column: 1 / -1;
 }
 
-/* Laptop / tablet / phone: one section per row */
-@media (max-width: 1100px) {
-  .dashboardPage .dashSection--booking,
-  .dashboardPage .dashSection--entry,
-  .dashboardPage .dashSection--quantity,
-  .dashboardPage .dashSection--attendance,
-  .dashboardPage .dashSection--crew,
-  .dashboardPage .dashSection--run {
+/* Laptop: Registered full row, the two gate sections share the next row */
+@media (max-width: 1280px) {
+  .dashboardPage .dashSection--registered {
+    grid-column: 1 / -1;
+  }
+
+  .dashboardPage .dashSection--notScanned,
+  .dashboardPage .dashSection--scanned {
+    grid-column: span 6;
+  }
+}
+
+/* Phone: one section per row */
+@media (max-width: 700px) {
+  .dashboardPage .dashSection--notScanned,
+  .dashboardPage .dashSection--scanned {
     grid-column: 1 / -1;
   }
 }

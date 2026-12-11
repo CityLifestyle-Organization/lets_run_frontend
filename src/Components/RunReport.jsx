@@ -78,9 +78,19 @@ const displayMobile = (value) => {
   return digits.length === 12 && digits.startsWith("91") ? `+91 ${digits.slice(2)}` : value || "-";
 };
 
-export default function RunReport({ eventId }) {
-  const [status, setStatus] = useState("registered");
-  const [rsvp, setRsvp] = useState(""); // "" | yes | no | none | notSent
+// filterRequest (optional, used by the Dashboard cards): { status, rsvp, nonce }.
+// A new request object switches the tab / attendance filter from outside.
+export default function RunReport({ eventId, filterRequest = null }) {
+  const [status, setStatus] = useState(filterRequest?.status || "registered");
+  const [rsvp, setRsvp] = useState(filterRequest?.rsvp || ""); // "" | yes | no | none | notSent
+
+  useEffect(() => {
+    if (!filterRequest) return;
+    setStatus(filterRequest.status || "registered");
+    setRsvp(filterRequest.rsvp || "");
+    setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterRequest]);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);

@@ -116,6 +116,10 @@ a{
   min-width: 90px;
 }
 
+.eventList__statusSelect {
+  min-width: 140px;
+}
+
 .eventList__searchBox {
   display: flex;
   align-items: center;

@@ -24,6 +24,7 @@ const CreateEvent = lazy(() => import("./Pages/CreateEvent"));
 const ViewEvent = lazy(() => import("./Pages/ViewEvent"));
 const RunReportPage = lazy(() => import("./Pages/RunReportPage"));
 const RunRegistration = lazy(() => import("./Pages/RunRegistration"));
+const ContactBook = lazy(() => import("./Pages/ContactBook"));
 // public pages (no login)
 const PublicLetsRun = lazy(() => import("./Pages/PublicLetsRun"));
 const PublicRunRegister = lazy(() => import("./Pages/PublicRunRegister"));
@@ -99,6 +100,7 @@ function App() {
               <Route path="/view-event/:id" element={<ViewEvent />} />
               <Route path="/run-report" element={<RunReportPage />} />
               <Route path="/run-registration" element={<RunRegistration />} />
+              <Route path="/contact-book" element={<ContactBook />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

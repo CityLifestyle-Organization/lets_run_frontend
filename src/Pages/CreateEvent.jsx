@@ -12,6 +12,7 @@ import { createEvent, updateEvent, getEventById } from "../redux/event/eventThun
 import { clearEventState } from "../redux/event/eventSlice";
 import { showSuccess, showError } from "../utilits/toast";
 import RichTextEditor from "../Components/RichTextEditor";
+import RunImagesSection, { RUN_IMAGE_KEYS } from "../Components/RunImagesSection";
 import "../assets/CSS/RichTextEditor.css";
 import "../assets/CSS/CreateEvent.css";
 import Sidebar from '../Components/Sidebar';
@@ -218,6 +219,10 @@ const isFieldEmpty = (key, value) =>
     ? isRichTextEmpty(value)
     : !value || (typeof value === "string" && value.trim() === "");
 
+// Values a WhatsApp template variable can be (same keys as the backend, utils/waTemplateVars.js).
+const WA_VAR_HELP =
+  "name, title, event, edition, date, longDate, time, distance, runnerDistance, venue, venueName, address, mapLink, dressCode, passLink, qrId, regNo, guests";
+
 const INITIAL_FORM_DATA = {
   title: "",
   edition: "",
@@ -229,6 +234,17 @@ const INITIAL_FORM_DATA = {
   address: "",
   dressCode: "Traditional",
   mapLink: "",
+  // Let's Run details (used to be in .env)
+  whatsappTitle: "",
+  distanceText: "",
+  // WhatsApp templates (name + language as approved at the provider)
+  waDetailsTemplate: "",
+  waDetailsLanguage: "",
+  waReminderTemplate: "",
+  waReminderLanguage: "",
+  // which value goes into {{1}}, {{2}} ... of each template (blank = default order)
+  waDetailsVars: "",
+  waReminderVars: "",
   description: "",
   termsConditions: "",
   videoLink: "",
@@ -269,6 +285,16 @@ export default function CreateEvent() {
   // existing image untouched in that case, so nothing else needs to change
   // there.
   const [existingImageUrl, setExistingImageUrl] = useState(null);
+
+  // Let's Run backgrounds (form + pass, desktop + mobile): picked files / removals,
+  // and the urls the event already has (edit mode). See Components/RunImagesSection.jsx.
+  // Create form is split in 2 parts: 1 = event details, 2 = Let's Run settings (optional)
+  const [activePart, setActivePart] = useState(1);
+  const [runImageEdits, setRunImageEdits] = useState({});
+  const [existingRunImages, setExistingRunImages] = useState({});
+  const handleRunImageChange = useCallback((key, next) => {
+    setRunImageEdits((prev) => ({ ...prev, [key]: next }));
+  }, []);
 
   // Field-level validation/API errors, keyed by formData field name, shown
   // directly under their respective inputs instead of via Toastify.
@@ -324,12 +350,23 @@ export default function CreateEvent() {
           address: event.address || "",
           dressCode: event.dressCode || "Traditional",
           mapLink: event.mapLink || "",
+          whatsappTitle: event.whatsappTitle || "",
+          distanceText: event.distanceText || "",
+          waDetailsTemplate: event.waDetailsTemplate || "",
+          waDetailsLanguage: event.waDetailsLanguage || "",
+          waReminderTemplate: event.waReminderTemplate || "",
+          waReminderLanguage: event.waReminderLanguage || "",
+          waDetailsVars: event.waDetailsVars || "",
+          waReminderVars: event.waReminderVars || "",
           description: event.description || "",
           termsConditions: event.termsConditions || "",
           videoLink: "",
           videoLinks: Array.isArray(event.videoLinks) ? event.videoLinks : [],
         });
         setExistingImageUrl(event.image || null);
+        setExistingRunImages(
+          RUN_IMAGE_KEYS.reduce((acc, key) => ({ ...acc, [key]: event.runImages?.[key]?.url || "" }), {})
+        );
       })
       .catch((err) => {
         if (cancelled) return;
@@ -357,6 +394,7 @@ export default function CreateEvent() {
       );
       setFormData(INITIAL_FORM_DATA);
       setUploadedImage(null);
+      setRunImageEdits({});
       setFormErrors({});
       dispatch(clearEventState());
       navigate("/event");
@@ -365,6 +403,7 @@ export default function CreateEvent() {
       // generic/unmappable error still falls back to the existing toast.
       const apiFieldErrors = extractFieldErrors(error);
       if (apiFieldErrors) {
+        setActivePart(1);
         setFormErrors((prev) => ({ ...prev, ...apiFieldErrors }));
       } else {
         showError(typeof error === "string" ? error : "Something went wrong. Please try again.");
@@ -603,6 +642,7 @@ export default function CreateEvent() {
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
+      setActivePart(1); // every required field is in part 1
       return;
     }
 
@@ -621,6 +661,14 @@ export default function CreateEvent() {
     payload.append("address", formData.address);
     payload.append("dressCode", formData.dressCode.trim() || "Traditional");
     payload.append("mapLink", formData.mapLink.trim());
+    payload.append("whatsappTitle", formData.whatsappTitle.trim());
+    payload.append("distanceText", formData.distanceText.trim());
+    payload.append("waDetailsTemplate", formData.waDetailsTemplate.trim());
+    payload.append("waDetailsLanguage", formData.waDetailsLanguage.trim());
+    payload.append("waReminderTemplate", formData.waReminderTemplate.trim());
+    payload.append("waReminderLanguage", formData.waReminderLanguage.trim());
+    payload.append("waDetailsVars", formData.waDetailsVars.trim());
+    payload.append("waReminderVars", formData.waReminderVars.trim());
     payload.append("description", formData.description);
     payload.append("termsConditions", formData.termsConditions);
     payload.append("videoLinks", JSON.stringify(formData.videoLinks));
@@ -628,6 +676,15 @@ export default function CreateEvent() {
     if (uploadedImage) {
       payload.append("image", uploadedImage);
     }
+
+    // Let's Run backgrounds: a new file replaces the old one, "Remove" clears it
+    // (back to the default background). Untouched ones are not sent at all.
+    RUN_IMAGE_KEYS.forEach((key) => {
+      const edit = runImageEdits[key];
+      if (!edit) return;
+      if (edit.file) payload.append(key, edit.file);
+      else if (edit.removed) payload.append(`remove${key[0].toUpperCase()}${key.slice(1)}`, "true");
+    });
     // No "image" field appended when editing without a new file — the
     // backend (eventService.updateEvent) already keeps the existing
     // image/imagePublicId untouched whenever req.file is absent.
@@ -637,7 +694,7 @@ export default function CreateEvent() {
     } else {
       dispatch(createEvent(payload));
     }
-  }, [loading, formData, uploadedImage, dispatch, isEditMode, eventId]);
+  }, [loading, formData, uploadedImage, runImageEdits, dispatch, isEditMode, eventId]);
 
   // Derived from the `nowLocalDateTime` state so it stays in sync with
   // whatever the pickers were last refreshed to (see openDateTimePicker /
@@ -680,8 +737,43 @@ export default function CreateEvent() {
           </div>
         ) : (
         <div className="createEvent__body">
-          <div className="createEvent__grid">
+          <div className="createEvent__steps" role="tablist" aria-label="Create event parts">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activePart === 1}
+              className={`createEvent__step ${activePart === 1 ? "createEvent__step--active" : ""}`}
+              onClick={() => setActivePart(1)}
+            >
+              <span className="createEvent__stepNum">1</span>
+              <span className="createEvent__stepText">
+                <strong>Event details</strong>
+                <small>Name, date, venue, description</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activePart === 2}
+              className={`createEvent__step ${activePart === 2 ? "createEvent__step--active" : ""}`}
+              onClick={() => setActivePart(2)}
+            >
+              <span className="createEvent__stepNum">2</span>
+              <span className="createEvent__stepText">
+                <strong>Let&apos;s Run settings</strong>
+                <small>WhatsApp messages &amp; images (optional)</small>
+              </span>
+            </button>
+          </div>
+
+          {/* PART 1 - the event itself */}
+          <div className={`createEvent__grid ${activePart === 1 ? "" : "createEvent__grid--hidden"}`}>
             <div className="createEvent__column">
+              <section className="createEvent__card">
+                <div className="createEvent__cardHead">
+                  <h3 className="createEvent__cardTitle">Event details</h3>
+                  <p className="createEvent__cardSub">Name, date, venue and location of the run.</p>
+                </div>
               <div className="createEvent__fieldGroup">
                 <label className="createEvent__label" htmlFor="createEvent-title">
                   Title <span className="createEvent__required">*</span>
@@ -869,8 +961,98 @@ export default function CreateEvent() {
                 />
               </div>
 
+              </section>
+
+            </div>
+
+            <div className="createEvent__column">
+              <section className="createEvent__card">
+                <div className="createEvent__cardHead">
+                  <h3 className="createEvent__cardTitle">Description &amp; terms</h3>
+                </div>
               <div className="createEvent__fieldGroup">
-                <label className="createEvent__label" htmlFor="createEvent-uploadImage">Upload Image</label>
+                <label className="createEvent__label" htmlFor="createEvent-description">
+                  Description <span className="createEvent__required">*</span>
+                </label>
+                <RichTextEditor
+                  value={formData.description}
+                  onChange={handleDescriptionChange}
+                  placeholder="Write event description..."
+                />
+                <FieldError message={formErrors.description} />
+              </div>
+
+              <div className="createEvent__fieldGroup">
+                <label className="createEvent__label" htmlFor="createEvent-terms">
+                  Terms &amp; Condition <span className="createEvent__required">*</span>
+                </label>
+                <RichTextEditor
+                  value={formData.termsConditions}
+                  onChange={handleTermsConditionsChange}
+                  placeholder="Write terms & conditions..."
+                />
+                <FieldError message={formErrors.termsConditions} />
+              </div>
+
+              </section>
+
+
+              <section className="createEvent__card">
+                <div className="createEvent__cardHead">
+                  <h3 className="createEvent__cardTitle">Video</h3>
+                </div>
+              <div className="createEvent__fieldGroup">
+                <label className="createEvent__label" htmlFor="createEvent-videoLink">
+                  Video Link
+                </label>
+                <div className="createEvent__inlineField">
+                  <input
+                    id="createEvent-videoLink"
+                    type="url"
+                    className="createEvent__input"
+                    placeholder="Upload Video Link"
+                    value={formData.videoLink}
+                    onChange={handleFieldChange("videoLink")}
+                    onKeyDown={handleVideoLinkKeyDown}
+                  />
+                  <button
+                    type="button"
+                    className="createEvent__addVideoButton"
+                    onClick={handleAddVideoLink}
+                    aria-label="Add video link"
+                  >
+                    <FaPlus />
+                  </button>
+                </div>
+
+                {formData.videoLinks.length > 0 && (
+                  <ul className="createEvent__videoList">
+                    {formData.videoLinks.map((link, index) => (
+                      <li key={`${link}-${index}`} className="createEvent__videoListItem">
+                        <span className="createEvent__videoListItemText">{link}</span>
+                        <button
+                          type="button"
+                          className="createEvent__videoListItemRemove"
+                          onClick={() => handleRemoveVideoLink(index)}
+                          aria-label="Remove video link"
+                        >
+                          <FaTimes />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              </section>
+
+
+              <section className="createEvent__card">
+                <div className="createEvent__cardHead">
+                  <h3 className="createEvent__cardTitle">Event image</h3>
+                  <p className="createEvent__cardSub">Shown on the event page.</p>
+                </div>
+              <div className="createEvent__fieldGroup">
+                <label className="createEvent__label" htmlFor="createEvent-uploadImage">Event image</label>
                 <div className="createEvent__uploadArea">
                   <label className="createEvent__uploadBox" htmlFor="createEvent-uploadImage">
                     <input
@@ -915,75 +1097,159 @@ export default function CreateEvent() {
                   )}
                 </div>
               </div>
+
+              </section>
+            </div>
+          </div>
+
+          {/* PART 2 - Let's Run messages and images (all optional) */}
+          <div className={`createEvent__grid ${activePart === 2 ? "" : "createEvent__grid--hidden"}`}>
+            <div className="createEvent__column">
+              <section className="createEvent__card">
+                <div className="createEvent__cardHead">
+                  <h3 className="createEvent__cardTitle">WhatsApp messages</h3>
+                  <p className="createEvent__cardSub">
+                    Optional. Leave blank to use the defaults. Variables you can use: {WA_VAR_HELP}
+                  </p>
+                </div>
+
+                <div className="createEvent__fieldRow">
+              <div className="createEvent__fieldGroup">
+                <label className="createEvent__label" htmlFor="createEvent-whatsappTitle">
+                  WhatsApp Message Title (optional)
+                </label>
+                <input
+                  id="createEvent-whatsappTitle"
+                  type="text"
+                  className="createEvent__input"
+                  placeholder={`LET'S RUN ${formData.edition.trim() || "11.0"} (blank = auto from Edition)`}
+                  value={formData.whatsappTitle}
+                  onChange={handleFieldChange("whatsappTitle")}
+                />
+              </div>
+
+              <div className="createEvent__fieldGroup">
+                <label className="createEvent__label" htmlFor="createEvent-distanceText">
+                  Distance Text (optional)
+                </label>
+                <input
+                  id="createEvent-distanceText"
+                  type="text"
+                  className="createEvent__input"
+                  placeholder="3 KM / 5 KM"
+                  value={formData.distanceText}
+                  onChange={handleFieldChange("distanceText")}
+                />
+              </div>
+
+                </div>
+
+                <h4 className="createEvent__subTitle">Registration message</h4>
+              <div className="createEvent__fieldRow">
+                <div className="createEvent__fieldGroup">
+                  <label className="createEvent__label" htmlFor="createEvent-waDetailsTemplate">
+                    Registration WhatsApp Template Name (optional)
+                  </label>
+                  <input
+                    id="createEvent-waDetailsTemplate"
+                    type="text"
+                    className="createEvent__input"
+                    placeholder="lets_run_registration_confirmed (blank = default)"
+                    value={formData.waDetailsTemplate}
+                    onChange={handleFieldChange("waDetailsTemplate")}
+                  />
+                </div>
+                <div className="createEvent__fieldGroup">
+                  <label className="createEvent__label" htmlFor="createEvent-waDetailsTemplateLang">
+                    Language
+                  </label>
+                  <input
+                    id="createEvent-waDetailsTemplateLang"
+                    type="text"
+                    className="createEvent__input"
+                    placeholder="en"
+                    value={formData.waDetailsLanguage}
+                    onChange={handleFieldChange("waDetailsLanguage")}
+                  />
+                </div>
+              </div>
+
+              <div className="createEvent__fieldGroup">
+                <label className="createEvent__label" htmlFor="createEvent-waDetailsVars">
+                  Registration Template Variables (optional)
+                </label>
+                <input
+                  id="createEvent-waDetailsVars"
+                  type="text"
+                  className="createEvent__input"
+                  placeholder="name, title, longDate, time, distance, venue, mapLink, passLink"
+                  value={formData.waDetailsVars}
+                  onChange={handleFieldChange("waDetailsVars")}
+                />
+                <small className="createEvent__hint">Order of {"{{1}}, {{2}}, {{3}}"} ... of the template. Blank = default order.</small>
+              </div>
+
+
+                <h4 className="createEvent__subTitle">Reminder message (Yes / No)</h4>
+              <div className="createEvent__fieldRow">
+                <div className="createEvent__fieldGroup">
+                  <label className="createEvent__label" htmlFor="createEvent-waReminderTemplate">
+                    Reminder (Yes / No) Template Name (optional)
+                  </label>
+                  <input
+                    id="createEvent-waReminderTemplate"
+                    type="text"
+                    className="createEvent__input"
+                    placeholder="lets_run_reminder (blank = default)"
+                    value={formData.waReminderTemplate}
+                    onChange={handleFieldChange("waReminderTemplate")}
+                  />
+                </div>
+                <div className="createEvent__fieldGroup">
+                  <label className="createEvent__label" htmlFor="createEvent-waReminderTemplateLang">
+                    Language
+                  </label>
+                  <input
+                    id="createEvent-waReminderTemplateLang"
+                    type="text"
+                    className="createEvent__input"
+                    placeholder="en"
+                    value={formData.waReminderLanguage}
+                    onChange={handleFieldChange("waReminderLanguage")}
+                  />
+                </div>
+              </div>
+
+              <div className="createEvent__fieldGroup">
+                <label className="createEvent__label" htmlFor="createEvent-waReminderVars">
+                  Reminder Template Variables (optional)
+                </label>
+                <input
+                  id="createEvent-waReminderVars"
+                  type="text"
+                  className="createEvent__input"
+                  placeholder="name, date, time"
+                  value={formData.waReminderVars}
+                  onChange={handleFieldChange("waReminderVars")}
+                />
+                <small className="createEvent__hint">Order of {"{{1}}, {{2}}, {{3}}"} ... of the template. Blank = default order.</small>
+              </div>
+
+              </section>
             </div>
 
             <div className="createEvent__column">
-              <div className="createEvent__fieldGroup">
-                <label className="createEvent__label" htmlFor="createEvent-description">
-                  Description <span className="createEvent__required">*</span>
-                </label>
-                <RichTextEditor
-                  value={formData.description}
-                  onChange={handleDescriptionChange}
-                  placeholder="Write event description..."
-                />
-                <FieldError message={formErrors.description} />
-              </div>
-
-              <div className="createEvent__fieldGroup">
-                <label className="createEvent__label" htmlFor="createEvent-terms">
-                  Terms &amp; Condition <span className="createEvent__required">*</span>
-                </label>
-                <RichTextEditor
-                  value={formData.termsConditions}
-                  onChange={handleTermsConditionsChange}
-                  placeholder="Write terms & conditions..."
-                />
-                <FieldError message={formErrors.termsConditions} />
-              </div>
-
-              <div className="createEvent__fieldGroup">
-                <label className="createEvent__label" htmlFor="createEvent-videoLink">
-                  Video Link
-                </label>
-                <div className="createEvent__inlineField">
-                  <input
-                    id="createEvent-videoLink"
-                    type="url"
-                    className="createEvent__input"
-                    placeholder="Upload Video Link"
-                    value={formData.videoLink}
-                    onChange={handleFieldChange("videoLink")}
-                    onKeyDown={handleVideoLinkKeyDown}
-                  />
-                  <button
-                    type="button"
-                    className="createEvent__addVideoButton"
-                    onClick={handleAddVideoLink}
-                    aria-label="Add video link"
-                  >
-                    <FaPlus />
-                  </button>
+              <section className="createEvent__card">
+                <div className="createEvent__cardHead">
+                  <h3 className="createEvent__cardTitle">Let&apos;s Run images</h3>
+                  <p className="createEvent__cardSub">Background of the registration page and the pass, and the logo of the Yes / No page. Optional.</p>
                 </div>
-
-                {formData.videoLinks.length > 0 && (
-                  <ul className="createEvent__videoList">
-                    {formData.videoLinks.map((link, index) => (
-                      <li key={`${link}-${index}`} className="createEvent__videoListItem">
-                        <span className="createEvent__videoListItemText">{link}</span>
-                        <button
-                          type="button"
-                          className="createEvent__videoListItemRemove"
-                          onClick={() => handleRemoveVideoLink(index)}
-                          aria-label="Remove video link"
-                        >
-                          <FaTimes />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <RunImagesSection
+                value={runImageEdits}
+                existing={existingRunImages}
+                onChange={handleRunImageChange}
+              />
+              </section>
             </div>
           </div>
 
@@ -991,6 +1257,15 @@ export default function CreateEvent() {
             <button type="button" className="createEvent__closeButton" onClick={handleClose}>
               Close
             </button>
+            {activePart === 1 ? (
+              <button type="button" className="createEvent__stepButton" onClick={() => setActivePart(2)}>
+                Next: Let&apos;s Run settings &rarr;
+              </button>
+            ) : (
+              <button type="button" className="createEvent__stepButton" onClick={() => setActivePart(1)}>
+                &larr; Back to event details
+              </button>
+            )}
             <button
               type="button"
               className="createEvent__createButton"

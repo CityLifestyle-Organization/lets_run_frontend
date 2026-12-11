@@ -85,25 +85,32 @@ export default function DashboardPage() {
 
   const sections = [
     {
-      key: "booking",
-      title: "Registration",
-      subtitle: "People added and registered for this run",
+      key: "registered",
+      title: "Registered",
+      subtitle: "People who registered and got their QR pass",
       to: "/run-report",
       linkLabel: "View Run Report",
       cards: [
-        { key: "total", title: "Total Added", value: d.total, info: "Everyone added for this run, registered or not." },
         { key: "registered", title: "Registered", value: d.registered, info: "People who registered and got their QR pass." },
-        { key: "notRegistered", title: "Not Registered", value: d.notRegistered, info: "People who got the link but have not registered yet." },
       ],
     },
     {
-      key: "entry",
-      title: "Entry (Gate)",
+      key: "scanned",
+      title: "Scanned",
       subtitle: "Who came in at the gate",
       to: "/run-report",
       linkLabel: "View Run Report",
       cards: [
         { key: "scanned", title: "Scanned", value: d.scanned, info: "Registered people whose QR was scanned at the gate." },
+      ],
+    },
+    {
+      key: "notScanned",
+      title: "Registered, Not Scanned",
+      subtitle: "Registered but not scanned at the gate yet",
+      to: "/run-report",
+      linkLabel: "View Run Report",
+      cards: [
         { key: "notScanned", title: "Registered, Not Scanned", value: d.notScanned, info: "Registered people who have not been scanned yet." },
       ],
     },
@@ -126,7 +133,10 @@ export default function DashboardPage() {
       <Sidebar />
 
       <div className="mainArea appMain">
-        <Header title="Dashboard" />
+        <Header
+          title="Dashboard"
+          headerExtra={options.length > 0 ? <RunPicker value={eventId} options={options} onChange={setEventId} /> : null}
+        />
 
         <div className="content appContent">
           <div className="dashboardPage-topRow">
@@ -134,7 +144,6 @@ export default function DashboardPage() {
               <h1 className="pageDashboardTitle appPageTitle">Dashboard</h1>
               <p className="pageSubtitle" style={{ margin: 0 }}>Let's Run</p>
             </div>
-            {options.length > 0 && <RunPicker value={eventId} options={options} onChange={setEventId} />}
           </div>
 
           <div className="dashboardPage-body">

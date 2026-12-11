@@ -476,3 +476,35 @@
   color: #9a9ca8;
   font-size: 13px;
 }
+
+/* ===== Cards open the report below ===== */
+.dashCardClick {
+  cursor: pointer;
+  border-radius: 12px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.dashCardClick:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(27, 42, 78, 0.1);
+}
+.dashCardClick:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+
+.dashSection__linkBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ===== Run report on the dashboard ===== */
+.dashReport {
+  margin-top: 20px;
+  min-width: 0;
+}
+.dashReport__head {
+  margin-bottom: 12px;
+}

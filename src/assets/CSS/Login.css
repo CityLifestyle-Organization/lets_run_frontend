@@ -64,16 +64,14 @@
    near-black page background, so a soft warm-tinted ring (using the
    same accent as the rest of the page) is added to lift it off the
    background instead of changing the logo itself. */
+/* Let's Run wordmark (white on the dark panel) */
 .emsLogin__logo {
   display: block;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  object-fit: cover;
+  width: auto;
+  height: 96px;
+  max-width: 100%;
+  object-fit: contain;
   margin-bottom: 22px;
-  box-shadow:
-    0 0 0 3px rgba(74, 144, 194, 0.28),
-    0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 .emsLogin__illustration {
@@ -182,12 +180,10 @@
 }
 
 .emsLogin__mobileLogo {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  object-fit: cover;
+  width: auto;
+  height: 34px;
+  object-fit: contain;
   flex-shrink: 0;
-  box-shadow: 0 0 0 2px rgba(74, 144, 194, 0.35);
 }
 
 .emsLogin__title {

@@ -47,8 +47,19 @@ const isEventExpired = (event) => {
   return Date.now() >= endTime;
 };
 
+// Status filter of the list (the server filters, so paging stays right).
+//   active   = switched on and not ended yet
+//   inactive = switched off and not ended yet
+//   expired  = end date & time has passed
+const STATUS_FILTER_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "expired", label: "Expired" },
+];
+
 const Event = () => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
   const [openActionId, setOpenActionId] = useState(null);
@@ -80,12 +91,13 @@ const Event = () => {
         page: currentPage,
         limit: rowsPerPage,
         search,
+        status: statusFilter,
         // The Add Event page also lists the "Let's Run" event (so it can be
         // edited); every dropdown / report leaves it out.
         includeRun: true,
       })
     );
-  }, [dispatch, currentPage, rowsPerPage, search]);
+  }, [dispatch, currentPage, rowsPerPage, search, statusFilter]);
 
   // The dropdown is rendered via a portal at a fixed viewport position
   // computed at the moment it's opened (see toggleActionMenu below). If the
@@ -187,6 +199,7 @@ const Event = () => {
         page: currentPage,
         limit: rowsPerPage,
         search,
+        status: statusFilter,
         // The Add Event page also lists the "Let's Run" event (so it can be
         // edited); every dropdown / report leaves it out.
         includeRun: true,
@@ -280,6 +293,17 @@ const Event = () => {
                 onChange={handleRowsPerPageChange}
                 className="eventList__pageSizeSelect"
                 options={ROWS_PER_PAGE_OPTIONS}
+              />
+
+              <CommonSelect
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="eventList__pageSizeSelect eventList__statusSelect"
+                placeholder="All Status"
+                options={STATUS_FILTER_OPTIONS}
               />
 
               <CommonSearch

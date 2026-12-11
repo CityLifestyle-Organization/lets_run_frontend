@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { FaCheckCircle, FaRegCalendarCheck, FaMapMarkerAlt, FaClock } from "react-icons/fa";
 
 import { submitPublicRsvpApi } from "../services/publicRsvpService";
-import cityLogo from "../assets/images/logo/city-lifestyle-logo.jpg";
+import cityLogo from "../assets/images/run/lets-run-black.png";
 import "../assets/CSS/PublicRsvp.css";
 
 // Public page opened from the Yes / No buttons of the attendance-reminder WhatsApp:
@@ -85,7 +85,7 @@ export default function PublicRsvp() {
   return (
     <div className="rsvpPage">
       <div className="rsvpCard">
-        <img className="rsvpCard__logo" src={cityLogo} alt="City Lifestyle" style={{ borderRadius: "50%" }} />
+        <img className="rsvpCard__logo" src={event?.logo || cityLogo} alt="Let's Run" />
 
         {state === "loading" && (
           <div className="rsvpCard__center">
@@ -162,7 +162,7 @@ export default function PublicRsvp() {
             <p className="rsvpCard__footer">
               Warm regards,
               <br />
-              Team {event.teamName || "City Lifestyle"}
+              Team {event.teamName || "Let's Run"}
             </p>
           </>
         )}

@@ -10,7 +10,7 @@ import {
 } from "../services/runRegistrationService";
 import { getErrorText } from "../utilits/apiError";
 import { saveBlob } from "../utilits/download";
-import logo from "../assets/images/logo/city-lifestyle-logo.jpg";
+import logo from "../assets/images/run/lets-run-black.png";
 import "../assets/CSS/RunRegistration.css";
 
 // Public page opened from the WhatsApp link:   /run/:token
@@ -157,7 +157,7 @@ export default function PublicRunRegister() {
   return (
     <div className="runPublic">
       <div className="runPublic__card">
-        <img className="runPublic__logo" src={logo} alt="City Lifestyle" />
+        <img className="runPublic__logo" src={logo} alt="Let's Run" />
 
         {state === "loading" && (
           <div className="runPublic__center">

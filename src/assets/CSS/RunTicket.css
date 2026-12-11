@@ -11,7 +11,7 @@
   flex-direction: column;
   align-items: center;
   padding: 22px 20px 40px;
-  background: #050505 url("../images/run/bg-mobile.jpg") center top / cover no-repeat;
+  background: #050505 var(--rt-bg-mobile, url("../images/run/bg-mobile.jpg")) center top / cover no-repeat;
   font-family: "Montserrat", "Poppins", sans-serif;
   color: #111111;
 }
@@ -19,7 +19,7 @@
 @media (min-width: 768px) {
   .runTicket {
     padding-top: 40px;
-    background-image: url("../images/run/bg-desktop.jpg");
+    background-image: var(--rt-bg-desktop, url("../images/run/bg-desktop.jpg"));
   }
 }
 

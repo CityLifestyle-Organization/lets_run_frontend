@@ -19,6 +19,18 @@
   gap: 16px;
 }
 
+.headerExtra {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* a little shorter than the page version so it fits the 70px header */
+.headerExtra .runPicker__button {
+  height: 42px;
+  min-width: 260px;
+}
+
 .scanQrButton {
   height: 42px;
   padding: 0 18px;
@@ -185,9 +197,19 @@
     height:38px;
   }
 
+  .header .headerExtra,
   .header .globalEventSelect{
     order:10;
     flex:0 0 100%;
     width:100%;
+  }
+
+  .header .headerExtra .runPicker{
+    width:100%;
+  }
+
+  .header .headerExtra .runPicker__button{
+    width:100%;
+    min-width:0;
   }
 }

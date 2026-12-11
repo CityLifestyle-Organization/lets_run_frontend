@@ -5,7 +5,7 @@ import Swal from "sweetalert2";
 
 import QRScannerModal from "../Components/QRScanner/QRScannerModal";
 import { clearAuth } from "../redux/auth/authSlice";
-import logo from "../assets/images/logo/city-lifestyle-logo.jpg";
+import logo from "../assets/images/run/lets-run-white.png";
 import "../assets/CSS/ScanPage.css";
 
 // The ONLY screen of a scan-only account (gate staff / the Android app).
@@ -36,7 +36,7 @@ export default function ScanPage() {
     <div className="scanPage">
       <header className="scanPage__bar">
         <div className="scanPage__brand">
-          <img src={logo} alt="City Lifestyle" className="scanPage__logo" />
+          <img src={logo} alt="Let's Run" className="scanPage__logo" />
           <div>
             <strong>Let&apos;s Run</strong>
             <span>{name ? `Gate scanner · ${name}` : "Gate scanner"}</span>
