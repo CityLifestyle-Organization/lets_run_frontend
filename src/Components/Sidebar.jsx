@@ -22,8 +22,8 @@ const menuItems = [
     ],
   },
   { label: "Event", icon: <BsCalendarEventFill />, path: "/event" },
-  { label: "Run Report", icon: <FaRunning />, path: "/run-report" },
   { label: "Contact Book", icon: <FaAddressBook />, path: "/contact-book" },
+  { label: "Run Report", icon: <FaRunning />, path: "/run-report" },
 ];
 
 export default function Sidebar() {

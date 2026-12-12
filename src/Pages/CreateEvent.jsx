@@ -220,8 +220,44 @@ const isFieldEmpty = (key, value) =>
     : !value || (typeof value === "string" && value.trim() === "");
 
 // Values a WhatsApp template variable can be (same keys as the backend, utils/waTemplateVars.js).
-const WA_VAR_HELP =
-  "name, title, event, edition, date, longDate, time, distance, runnerDistance, venue, venueName, address, mapLink, dressCode, passLink, qrId, regNo, guests";
+const WA_VAR_KEYS = [
+  ["name", "Runner name"],
+  ["title", "Message title"],
+  ["event", "Event name"],
+  ["edition", "Edition"],
+  ["date", "13-12-2026"],
+  ["longDate", "Sunday, 13th December 2026"],
+  ["time", "Start time"],
+  ["distance", "Event distance (3 KM / 5 KM)"],
+  ["runnerDistance", "Distance the runner chose"],
+  ["venue", "Venue + address"],
+  ["venueName", "Venue name"],
+  ["address", "Address"],
+  ["mapLink", "Google Maps link"],
+  ["dressCode", "Dress code"],
+  ["passLink", "Pass link"],
+  ["qrId", "Invitation ID"],
+  ["regNo", "Registration number"],
+  ["guests", "No. of guests"],
+];
+
+// The two messages of a Let's Run event (fields: <prefix>Template / <prefix>Language / <prefix>Vars).
+const WA_MESSAGES = [
+  {
+    prefix: "waDetails",
+    heading: "Registration message",
+    sub: "Sent after the runner registers, with the entry pass link.",
+    tplPlaceholder: "lets_run_registration_confirmed (blank = default)",
+    varsPlaceholder: "name, title, longDate, time, distance, venue, mapLink, passLink",
+  },
+  {
+    prefix: "waReminder",
+    heading: "Reminder message (Yes / No)",
+    sub: "Attendance reminder with Yes and No buttons.",
+    tplPlaceholder: "lets_run_reminder (blank = default)",
+    varsPlaceholder: "name, date, time",
+  },
+];
 
 const INITIAL_FORM_DATA = {
   title: "",
@@ -291,6 +327,11 @@ export default function CreateEvent() {
   // Create form is split in 2 parts: 1 = event details, 2 = Let's Run settings (optional)
   const [activePart, setActivePart] = useState(1);
   const [runImageEdits, setRunImageEdits] = useState({});
+  // Which message boxes of tab 2 are open.
+  const [openMessages, setOpenMessages] = useState({});
+  const toggleMessage = useCallback((prefix) => {
+    setOpenMessages((prev) => ({ ...prev, [prefix]: !prev[prefix] }));
+  }, []);
   const [existingRunImages, setExistingRunImages] = useState({});
   const handleRunImageChange = useCallback((key, next) => {
     setRunImageEdits((prev) => ({ ...prev, [key]: next }));
@@ -1109,132 +1150,138 @@ export default function CreateEvent() {
                 <div className="createEvent__cardHead">
                   <h3 className="createEvent__cardTitle">WhatsApp messages</h3>
                   <p className="createEvent__cardSub">
-                    Optional. Leave blank to use the defaults. Variables you can use: {WA_VAR_HELP}
+                    Optional. Leave blank to keep the default templates of the server. Fill a
+                    message to use a new approved template for this event &ndash; no code change.
                   </p>
                 </div>
 
-                <div className="createEvent__fieldRow">
-              <div className="createEvent__fieldGroup">
-                <label className="createEvent__label" htmlFor="createEvent-whatsappTitle">
-                  WhatsApp Message Title (optional)
-                </label>
-                <input
-                  id="createEvent-whatsappTitle"
-                  type="text"
-                  className="createEvent__input"
-                  placeholder={`LET'S RUN ${formData.edition.trim() || "11.0"} (blank = auto from Edition)`}
-                  value={formData.whatsappTitle}
-                  onChange={handleFieldChange("whatsappTitle")}
-                />
-              </div>
-
-              <div className="createEvent__fieldGroup">
-                <label className="createEvent__label" htmlFor="createEvent-distanceText">
-                  Distance Text (optional)
-                </label>
-                <input
-                  id="createEvent-distanceText"
-                  type="text"
-                  className="createEvent__input"
-                  placeholder="3 KM / 5 KM"
-                  value={formData.distanceText}
-                  onChange={handleFieldChange("distanceText")}
-                />
-              </div>
-
+                <div className="waKeys">
+                  <span className="waKeys__title">Variables you can use in {"{{1}}, {{2}}"} ...</span>
+                  <div className="waKeys__list">
+                    {WA_VAR_KEYS.map(([key, label]) => (
+                      <code key={key} className="waKeys__chip" title={label}>
+                        {key}
+                      </code>
+                    ))}
+                  </div>
                 </div>
 
-                <h4 className="createEvent__subTitle">Registration message</h4>
-              <div className="createEvent__fieldRow">
-                <div className="createEvent__fieldGroup">
-                  <label className="createEvent__label" htmlFor="createEvent-waDetailsTemplate">
-                    Registration WhatsApp Template Name (optional)
-                  </label>
-                  <input
-                    id="createEvent-waDetailsTemplate"
-                    type="text"
-                    className="createEvent__input"
-                    placeholder="lets_run_registration_confirmed (blank = default)"
-                    value={formData.waDetailsTemplate}
-                    onChange={handleFieldChange("waDetailsTemplate")}
-                  />
+                <div className="waGroup">
+                  <div className="waGroup__head">
+                    <h4 className="createEvent__subTitle">Message details</h4>
+                    <p className="createEvent__hint">Used inside the messages below.</p>
+                  </div>
+                  <div className="createEvent__fieldRow">
+                    <div className="createEvent__fieldGroup">
+                      <label className="createEvent__label" htmlFor="createEvent-whatsappTitle">
+                        WhatsApp Message Title
+                      </label>
+                      <input
+                        id="createEvent-whatsappTitle"
+                        type="text"
+                        className="createEvent__input"
+                        placeholder={`LET'S RUN ${formData.edition.trim() || "11.0"} (blank = auto from Edition)`}
+                        value={formData.whatsappTitle}
+                        onChange={handleFieldChange("whatsappTitle")}
+                      />
+                    </div>
+                    <div className="createEvent__fieldGroup">
+                      <label className="createEvent__label" htmlFor="createEvent-distanceText">
+                        Distance Text
+                      </label>
+                      <input
+                        id="createEvent-distanceText"
+                        type="text"
+                        className="createEvent__input"
+                        placeholder="3 KM / 5 KM"
+                        value={formData.distanceText}
+                        onChange={handleFieldChange("distanceText")}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="createEvent__fieldGroup">
-                  <label className="createEvent__label" htmlFor="createEvent-waDetailsTemplateLang">
-                    Language
-                  </label>
-                  <input
-                    id="createEvent-waDetailsTemplateLang"
-                    type="text"
-                    className="createEvent__input"
-                    placeholder="en"
-                    value={formData.waDetailsLanguage}
-                    onChange={handleFieldChange("waDetailsLanguage")}
-                  />
+
+                <div className="waGroup">
+                  <div className="waGroup__head">
+                    <h4 className="createEvent__subTitle">Templates</h4>
+                    <p className="createEvent__hint">Click a message to set its template.</p>
+                  </div>
+
+                  {WA_MESSAGES.map((m) => {
+                    const tpl = String(formData[`${m.prefix}Template`] || "").trim();
+                    const isOpen = Boolean(openMessages[m.prefix]);
+                    return (
+                      <div key={m.prefix} className={`waItem ${isOpen ? "waItem--open" : ""}`}>
+                        <button
+                          type="button"
+                          className="waItem__head"
+                          onClick={() => toggleMessage(m.prefix)}
+                          aria-expanded={isOpen}
+                        >
+                          <span className="waItem__text">
+                            <strong>{m.heading}</strong>
+                            <small>{m.sub}</small>
+                          </span>
+                          <span className={`waItem__badge ${tpl ? "waItem__badge--custom" : ""}`}>
+                            {tpl || "Default"}
+                          </span>
+                          <span className="waItem__chevron" aria-hidden="true">
+                            {isOpen ? "\u25B2" : "\u25BC"}
+                          </span>
+                        </button>
+
+                        {isOpen && (
+                          <div className="waItem__body">
+                            <div className="createEvent__fieldRow">
+                              <div className="createEvent__fieldGroup">
+                                <label className="createEvent__label" htmlFor={`createEvent-${m.prefix}Template`}>
+                                  Template Name
+                                </label>
+                                <input
+                                  id={`createEvent-${m.prefix}Template`}
+                                  type="text"
+                                  className="createEvent__input"
+                                  placeholder={m.tplPlaceholder}
+                                  value={formData[`${m.prefix}Template`]}
+                                  onChange={handleFieldChange(`${m.prefix}Template`)}
+                                />
+                              </div>
+                              <div className="createEvent__fieldGroup">
+                                <label className="createEvent__label" htmlFor={`createEvent-${m.prefix}Language`}>
+                                  Language
+                                </label>
+                                <input
+                                  id={`createEvent-${m.prefix}Language`}
+                                  type="text"
+                                  className="createEvent__input"
+                                  placeholder="en"
+                                  value={formData[`${m.prefix}Language`]}
+                                  onChange={handleFieldChange(`${m.prefix}Language`)}
+                                />
+                              </div>
+                            </div>
+                            <div className="createEvent__fieldGroup">
+                              <label className="createEvent__label" htmlFor={`createEvent-${m.prefix}Vars`}>
+                                Template Variables
+                              </label>
+                              <input
+                                id={`createEvent-${m.prefix}Vars`}
+                                type="text"
+                                className="createEvent__input"
+                                placeholder={m.varsPlaceholder}
+                                value={formData[`${m.prefix}Vars`]}
+                                onChange={handleFieldChange(`${m.prefix}Vars`)}
+                              />
+                              <small className="createEvent__hint">
+                                What {"{{1}}, {{2}}, {{3}}"} ... of the template are, in order. Blank = default order.
+                              </small>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-
-              <div className="createEvent__fieldGroup">
-                <label className="createEvent__label" htmlFor="createEvent-waDetailsVars">
-                  Registration Template Variables (optional)
-                </label>
-                <input
-                  id="createEvent-waDetailsVars"
-                  type="text"
-                  className="createEvent__input"
-                  placeholder="name, title, longDate, time, distance, venue, mapLink, passLink"
-                  value={formData.waDetailsVars}
-                  onChange={handleFieldChange("waDetailsVars")}
-                />
-                <small className="createEvent__hint">Order of {"{{1}}, {{2}}, {{3}}"} ... of the template. Blank = default order.</small>
-              </div>
-
-
-                <h4 className="createEvent__subTitle">Reminder message (Yes / No)</h4>
-              <div className="createEvent__fieldRow">
-                <div className="createEvent__fieldGroup">
-                  <label className="createEvent__label" htmlFor="createEvent-waReminderTemplate">
-                    Reminder (Yes / No) Template Name (optional)
-                  </label>
-                  <input
-                    id="createEvent-waReminderTemplate"
-                    type="text"
-                    className="createEvent__input"
-                    placeholder="lets_run_reminder (blank = default)"
-                    value={formData.waReminderTemplate}
-                    onChange={handleFieldChange("waReminderTemplate")}
-                  />
-                </div>
-                <div className="createEvent__fieldGroup">
-                  <label className="createEvent__label" htmlFor="createEvent-waReminderTemplateLang">
-                    Language
-                  </label>
-                  <input
-                    id="createEvent-waReminderTemplateLang"
-                    type="text"
-                    className="createEvent__input"
-                    placeholder="en"
-                    value={formData.waReminderLanguage}
-                    onChange={handleFieldChange("waReminderLanguage")}
-                  />
-                </div>
-              </div>
-
-              <div className="createEvent__fieldGroup">
-                <label className="createEvent__label" htmlFor="createEvent-waReminderVars">
-                  Reminder Template Variables (optional)
-                </label>
-                <input
-                  id="createEvent-waReminderVars"
-                  type="text"
-                  className="createEvent__input"
-                  placeholder="name, date, time"
-                  value={formData.waReminderVars}
-                  onChange={handleFieldChange("waReminderVars")}
-                />
-                <small className="createEvent__hint">Order of {"{{1}}, {{2}}, {{3}}"} ... of the template. Blank = default order.</small>
-              </div>
-
               </section>
             </div>
 

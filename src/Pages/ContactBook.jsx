@@ -1,5 +1,17 @@
+import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FaSearch, FaFileExcel, FaChevronDown, FaTrash, FaEdit } from "react-icons/fa";
+import {
+  FaSearch,
+  FaFileExcel,
+  FaUserPlus,
+  FaChevronDown,
+  FaSort,
+  FaSortUp,
+  FaSortDown,
+  FaTrash,
+  FaDownload,
+  FaSync,
+} from "react-icons/fa";
 
 import CommonListLayout from "../Components/CommonListLayout";
 import CommonPageHeader from "../Components/CommonPageHeader";
@@ -7,11 +19,16 @@ import CommonSearch from "../Components/CommonSearch";
 import CommonSelect from "../Components/CommonSelect";
 import CommonTable from "../Components/CommonTable";
 import CommonPagination from "../Components/CommonPagination";
-import EditContactBookModal from "../Components/EditContactBookModal";
+import MultiSelect from "../Components/MultiSelect";
+import ContactBookModal from "../Components/ContactBookModal";
+import ImportContactBookModal from "../Components/ImportContactBookModal";
+import { ContactPerson, InstagramLink } from "../Components/ContactAvatar";
 import {
   getContactBookApi,
+  getContactBookFiltersApi,
   deleteContactBookApi,
   exportContactBookApi,
+  syncCityLifestyleApi,
 } from "../services/contactBookService";
 import { confirmDialog } from "../utilits/appSwal";
 import { saveBlob } from "../utilits/download";
@@ -20,98 +37,131 @@ import { showError, showSuccess } from "../utilits/toast";
 import { getErrorText } from "../utilits/apiError";
 import { ALL_ROWS, ALL_ROWS_OPTION } from "../utilits/rowsPerPage";
 
-// Same table / search / button styles as the Run Report page.
-import "../assets/CSS/CompanyCategory.css";
-import "../assets/CSS/FormLinks.css";
-import "../assets/CSS/RunRegistration.css";
+// Same look as the Contact Book of City Lifestyle.
+import "../assets/CSS/ContactList.css";
+import "../assets/CSS/MemberList.css";
+import "../assets/CSS/ContactBook.css";
 
-// Sidebar -> "Contact Book": everybody who registered for Let's Run, one row
-// per mobile number. Added automatically on registration; the same number with
-// a different name is merged into the same row (names joined with " / ").
+// Sidebar -> "Contact Book". Same fields, filters and look as the Contact Book
+// of City Lifestyle, and it shows BOTH City Lifestyle and Let's Run contacts
+// (Source column + the All / City Lifestyle / Let's Run tabs). The same number
+// in both = one row with two tags.
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50, 100].map((n) => ({ value: n, label: String(n) }));
 ROWS_PER_PAGE_OPTIONS.push(ALL_ROWS_OPTION);
 
+const SOURCE_TABS = [
+  { value: "", label: "All", countKey: "all", tone: "all" },
+  { value: "cl", label: "City Lifestyle", countKey: "cl", tone: "hamper" },
+  { value: "lr", label: "Let's Run", countKey: "lr", tone: "pending" },
+];
+
+const TAG_LABEL = { cl: "City Lifestyle", lr: "Let's Run" };
+
+const STATUS_OPTIONS = [
+  { value: "", label: "All Status" },
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
+];
+
+const SORTABLE_COLUMNS = ["name", "mobile", "companyName", "profession", "city", "lastRegisteredAt"];
+
+const dash = (value) => (value === undefined || value === null || String(value).trim() === "" ? "-" : value);
+
 export default function ContactBook() {
-  const [items, setItems] = useState([]);
+  const [members, setMembers] = useState([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [counts, setCounts] = useState({ all: 0, cl: 0, lr: 0 });
+  const [clConnected, setClConnected] = useState(true);
   const [loading, setLoading] = useState(true);
-  const [listError, setListError] = useState(false);
+  const [error, setError] = useState(false);
 
-  const [page, setPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
   const [search, setSearch] = useState("");
-  const [exporting, setExporting] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
+  const [source, setSource] = useState("");
+  const [status, setStatus] = useState("");
+  const [professionFilter, setProfessionFilter] = useState([]);
+  const [referenceFilter, setReferenceFilter] = useState([]);
+  const [professions, setProfessions] = useState([]);
+  const [references, setReferences] = useState([]);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState("desc");
 
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [selected, setSelected] = useState({});
   const [selectingAll, setSelectingAll] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [editItem, setEditItem] = useState(null);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editContact, setEditContact] = useState(null);
 
-  // Row "Action" dropdown: { item, top, left }
-  const [rowMenu, setRowMenu] = useState(null);
-  const rowMenuRef = useRef(null);
+  // Row "Action" dropdown (same as City Lifestyle).
+  const [openActionMenuId, setOpenActionMenuId] = useState(null);
+  const actionMenuRef = useRef(null);
 
-  useEffect(() => {
-    if (!rowMenu) return undefined;
-    const close = (e) => {
-      if (e.type === "mousedown" && rowMenuRef.current?.contains(e.target)) return;
-      if (e.type === "mousedown" && e.target.closest?.("[data-row-action]")) return;
-      setRowMenu(null);
-    };
-    document.addEventListener("mousedown", close);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
-  }, [rowMenu]);
+  // Nothing ticked, or EVERY value ticked ("Select all") = no filter, so every
+  // contact shows. Otherwise one "|" joined param.
+  const joined = (ticked, all) =>
+    ticked.length === 0 || (all.length > 0 && ticked.length >= all.length) ? undefined : ticked.join("|");
 
-  const openRowMenu = (e, item) => {
-    if (rowMenu?.item._id === item._id) {
-      setRowMenu(null);
-      return;
-    }
-    const rect = e.currentTarget.getBoundingClientRect();
-    setRowMenu({ item, top: rect.bottom + 6, left: Math.max(8, rect.right - 180) });
-  };
+  const filters = useMemo(
+    () => ({
+      search: search || undefined,
+      source: source || undefined,
+      status: status || undefined,
+      profession: joined(professionFilter, professions),
+      reference: joined(referenceFilter, references),
+    }),
+    [search, source, status, professionFilter, referenceFilter, professions, references]
+  );
 
-  // Debounce the search box.
+  // Debounced search box.
   useEffect(() => {
     const timer = setTimeout(() => {
-      setSearch(searchTerm);
-      setPage(1);
-    }, 500);
+      setSearch(searchTerm.trim());
+      setCurrentPage(1);
+    }, 400);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
+  // Options of the Company Category / References filters.
   useEffect(() => {
-    setSelected({});
-  }, [search]);
+    getContactBookFiltersApi()
+      .then((res) => {
+        setProfessions(res?.data?.professions || []);
+        setReferences(res?.data?.references || []);
+      })
+      .catch(() => {
+        setProfessions([]);
+        setReferences([]);
+      });
+  }, [refreshKey]);
 
   useEffect(() => {
-    if (!loading && page > totalPages) setPage(Math.max(1, totalPages));
-  }, [loading, page, totalPages]);
+    setSelected({});
+  }, [filters]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    getContactBookApi({ page, limit: rowsPerPage, search })
+    getContactBookApi({ ...filters, page: currentPage, limit: rowsPerPage, sortBy, sortOrder })
       .then((res) => {
         if (cancelled) return;
         const data = res?.data || {};
-        setItems(data.items || []);
+        setMembers(data.items || []);
         setTotal(data.total || 0);
         setTotalPages(data.totalPages || 1);
-        setListError(false);
+        if (data.summary) setCounts(data.summary);
+        if (typeof data.cityLifestyleConnected === "boolean") setClConnected(data.cityLifestyleConnected);
+        setError(false);
       })
       .catch((err) => {
         if (cancelled) return;
-        setListError(true);
+        setError(true);
         showError(getErrorText(err, "Failed to load the Contact Book."));
       })
       .finally(() => {
@@ -120,26 +170,84 @@ export default function ContactBook() {
     return () => {
       cancelled = true;
     };
-  }, [page, rowsPerPage, search, reloadKey]);
+  }, [filters, currentPage, rowsPerPage, sortBy, sortOrder, refreshKey]);
 
-  const handleExport = useCallback(async () => {
+  useEffect(() => {
+    if (!loading && currentPage > totalPages) setCurrentPage(Math.max(1, totalPages));
+  }, [loading, currentPage, totalPages]);
+
+  // Close the row Action menu on an outside click.
+  useEffect(() => {
+    if (!openActionMenuId) return undefined;
+    const onDown = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) setOpenActionMenuId(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [openActionMenuId]);
+
+  const selectedCount = Object.keys(selected).length;
+
+  // ---------- export / sync ----------
+  const handleExportExcel = async () => {
+    if (!total || exporting) return;
     setExporting(true);
     try {
-      const { blob, fileName } = await exportContactBookApi({ search });
+      const ids = selectedCount > 0 ? Object.keys(selected).join(",") : undefined;
+      const { blob, fileName } = await exportContactBookApi({ ...filters, ids });
       saveBlob(blob, fileName);
-      showSuccess("Contact Book downloaded.");
+      showSuccess("Excel downloaded");
     } catch (err) {
-      showError(getErrorText(err, "Unable to download the Contact Book."));
+      showError(getErrorText(err, "Failed to export Excel"));
     } finally {
       setExporting(false);
     }
-  }, [search]);
+  };
 
-  const selectedCount = Object.keys(selected).length;
-  const allOnPage = items.length > 0 && items.every((item) => selected[item._id]);
-  const someOnPage = !allOnPage && items.some((item) => selected[item._id]);
+  const handleSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      const res = await syncCityLifestyleApi();
+      showSuccess(res?.message || "City Lifestyle synced.");
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      showError(getErrorText(err, "Unable to sync City Lifestyle."));
+    } finally {
+      setSyncing(false);
+    }
+  };
 
-  const toggleRow = useCallback((id) => {
+  // ---------- sorting ----------
+  const toggleSort = (key) => {
+    if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
+    else {
+      setSortBy(key);
+      setSortOrder("asc");
+    }
+    setCurrentPage(1);
+  };
+
+  const renderSortableHeader = (label, key) => (
+    <button type="button" className="contactBook__sortButton" onClick={() => toggleSort(key)}>
+      {label}
+      {sortBy === key ? (
+        sortOrder === "asc" ? (
+          <FaSortUp className="contactBook__sortIcon contactBook__sortIcon--active" />
+        ) : (
+          <FaSortDown className="contactBook__sortIcon contactBook__sortIcon--active" />
+        )
+      ) : (
+        <FaSort className="contactBook__sortIcon" />
+      )}
+    </button>
+  );
+
+  // ---------- selection ----------
+  const allOnPageSelected = members.length > 0 && members.every((m) => selected[m._id]);
+  const someOnPageSelected = !allOnPageSelected && members.some((m) => selected[m._id]);
+
+  const toggleOne = useCallback((id) => {
     setSelected((prev) => {
       const next = { ...prev };
       if (next[id]) delete next[id];
@@ -148,28 +256,28 @@ export default function ContactBook() {
     });
   }, []);
 
-  const togglePage = useCallback(() => {
+  const toggleAllOnPage = useCallback(() => {
     setSelected((prev) => {
       const next = { ...prev };
-      if (items.length > 0 && items.every((item) => next[item._id])) {
-        items.forEach((item) => delete next[item._id]);
+      if (members.length > 0 && members.every((m) => next[m._id])) {
+        members.forEach((m) => delete next[m._id]);
       } else {
-        items.forEach((item) => {
-          next[item._id] = true;
+        members.forEach((m) => {
+          next[m._id] = true;
         });
       }
       return next;
     });
-  }, [items]);
+  }, [members]);
 
   const selectEverything = async () => {
     if (selectingAll) return;
     setSelectingAll(true);
     try {
-      const res = await getContactBookApi({ page: 1, limit: ALL_ROWS, search });
+      const res = await getContactBookApi({ ...filters, page: 1, limit: ALL_ROWS });
       const next = {};
-      (res?.data?.items || []).forEach((item) => {
-        next[item._id] = true;
+      (res?.data?.items || []).forEach((m) => {
+        next[m._id] = true;
       });
       setSelected(next);
     } catch (err) {
@@ -179,27 +287,19 @@ export default function ContactBook() {
     }
   };
 
+  // ---------- delete ----------
   const deleteIds = async (ids, title, text) => {
     if (ids.length === 0 || deleting) return;
-    const confirmed = await confirmDialog({
-      title,
-      text,
-      confirmText: "Yes, delete",
-      tone: "danger",
-    });
+    const confirmed = await confirmDialog({ title, text, confirmText: "Yes, delete", tone: "danger" });
     if (!confirmed) return;
 
     setDeleting(true);
     try {
       const res = await deleteContactBookApi(ids);
       showSuccess(res?.message || "Deleted.");
-      setSelected((prev) => {
-        const next = { ...prev };
-        ids.forEach((id) => delete next[id]);
-        return next;
-      });
-      if (ids.length >= items.length && page > 1) setPage(page - 1);
-      setReloadKey((k) => k + 1);
+      setSelected({});
+      if (ids.length >= members.length && currentPage > 1) setCurrentPage(currentPage - 1);
+      setRefreshKey((k) => k + 1);
     } catch (err) {
       showError(getErrorText(err, "Unable to delete."));
     } finally {
@@ -212,212 +312,366 @@ export default function ContactBook() {
     deleteIds(
       ids,
       `Delete ${ids.length} ${ids.length === 1 ? "contact" : "contacts"}?`,
-      "The selected contacts will be deleted from the Contact Book. Their Run Report entries are not touched. If the number registers again it is added again."
+      "Let's Run contacts are deleted. A contact that is in both keeps only its City Lifestyle tag, and a City Lifestyle-only contact is not deleted here. Run Report entries are not touched."
     );
   };
 
-  const handleDeleteOne = (item) => {
-    setRowMenu(null);
-    deleteIds(
-      [item._id],
-      "Delete this contact?",
-      `${item.name} will be deleted from the Contact Book. Their Run Report entries are not touched.`
-    );
+  const handleDeleteOne = (member) => {
+    setOpenActionMenuId(null);
+    deleteIds([member._id], "Delete this contact?", `${member.name} will be deleted from the Contact Book. Run Report entries are not touched.`);
   };
 
-  const startIndex = total === 0 ? 0 : (page - 1) * rowsPerPage;
-  const endIndex = Math.min(page * rowsPerPage, total);
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = Math.min(startIndex + members.length, total);
 
-  const columns = useMemo(
-    () => [
+  const professionOptions = professions.map((p) => ({ value: p, label: p }));
+  const referenceOptions = references.map((r) => ({ value: r, label: r }));
+
+  // ---------- table (same order and names as City Lifestyle) ----------
+  const columns = useMemo(() => {
+    const sortableColumn = (key, label, extra = {}) => {
+      const isSortable = SORTABLE_COLUMNS.includes(key);
+      return {
+        key,
+        label: isSortable ? renderSortableHeader(label, key) : label,
+        ...(isSortable ? { sortable: false } : { sortable: false }),
+        ...extra,
+      };
+    };
+
+    return [
       {
         key: "select",
         sortable: false,
-        headerClassName: "runPage__checkCol",
-        cellClassName: "runPage__checkCol",
+        headerClassName: "contactPage__checkCol",
+        cellClassName: "contactPage__checkCol",
         label: (
           <input
             type="checkbox"
-            className="runPage__checkbox"
+            className="contactPage__checkbox"
             aria-label="Select all contacts on this page"
-            checked={allOnPage}
+            checked={allOnPageSelected}
             ref={(el) => {
-              if (el) el.indeterminate = someOnPage;
+              if (el) el.indeterminate = someOnPageSelected;
             }}
-            onChange={togglePage}
-            disabled={items.length === 0}
+            onChange={toggleAllOnPage}
+            disabled={members.length === 0}
           />
         ),
-        render: (item) => (
+        render: (m) => (
           <input
             type="checkbox"
-            className="runPage__checkbox"
-            aria-label={`Select ${item.name}`}
-            checked={!!selected[item._id]}
-            onChange={() => toggleRow(item._id)}
+            className="contactPage__checkbox"
+            aria-label={`Select ${m.name}`}
+            checked={!!selected[m._id]}
+            onChange={() => toggleOne(m._id)}
           />
         ),
       },
-      { key: "sr", label: "#", sortable: false, render: (_item, index) => startIndex + index + 1 },
-      { key: "name", label: "Name", sortable: false, cellClassName: "companyCategoryPage__categoryName", render: (item) => item.name },
-      { key: "mobile", label: "Mobile Number", sortable: false, render: (item) => `+91 ${item.mobile}` },
-      { key: "email", label: "Email", sortable: false, render: (item) => item.email || "-" },
-      { key: "count", label: "Runs", sortable: false, render: (item) => item.registrationCount || 0 },
-      { key: "last", label: "Last Registered", sortable: false, render: (item) => formatDateTime(item.lastRegisteredAt) },
+      sortableColumn("name", "Full Name", {
+        cellClassName: "contactPage__contactName",
+        render: (m) => <ContactPerson name={m.name} image={m.profileImage} />,
+      }),
+      // Where the contact comes from. Both tags when the number is in both.
+      sortableColumn("tags", "Source", {
+        render: (m) =>
+          m.tags?.length ? (
+            <span className="contactBook__tags">
+              {m.tags.map((t) => (
+                <span key={t} className={`contactBook__tag contactBook__tag--${t}`}>
+                  {TAG_LABEL[t] || t}
+                </span>
+              ))}
+            </span>
+          ) : (
+            "-"
+          ),
+      }),
+      sortableColumn("memberStatus", "Status", {
+        render: (m) => (
+          <span className={`memberPage__status ${m.memberStatus === "Inactive" ? "memberPage__status--inactive" : ""}`}>
+            {m.memberStatus || "Active"}
+          </span>
+        ),
+      }),
+      sortableColumn("mobile", "WhatsApp Number", { render: (m) => m.mobile || "-" }),
+      sortableColumn("companyName", "Company Name", { render: (m) => dash(m.companyName) }),
+      sortableColumn("designation", "Designation", { render: (m) => dash(m.designation) }),
+      sortableColumn("profession", "Company Category", { render: (m) => dash(m.profession) }),
+      sortableColumn("address", "Address", { render: (m) => dash(m.address) }),
+      sortableColumn("area", "Area", { render: (m) => dash(m.area) }),
+      sortableColumn("instagramId", "Instagram Link", { render: (m) => <InstagramLink id={m.instagramId} /> }),
+      sortableColumn("relationship", "Relationship", { render: (m) => m.relationship || "Single" }),
+      sortableColumn("spouseName", "Spouse Name", {
+        render: (m) => <ContactPerson name={m.spouseName} image={m.spouseProfileImage} />,
+      }),
+      sortableColumn("spouseMobile", "Spouse Mobile Number", { render: (m) => dash(m.spouseMobile) }),
+      sortableColumn("spouseInstagramId", "Spouse Instagram Link", { render: (m) => <InstagramLink id={m.spouseInstagramId} /> }),
+      sortableColumn("spouseProfession", "Spouse Category", { render: (m) => dash(m.spouseProfession) }),
+      sortableColumn("references", "Reference", { render: (m) => (m.references?.length ? m.references.join(", ") : "-") }),
+      sortableColumn("email", "Email", { render: (m) => dash(m.email) }),
+      sortableColumn("city", "City", { render: (m) => dash(m.city) }),
+      sortableColumn("state", "State", { render: (m) => dash(m.state) }),
+      sortableColumn("sourceNote", "Source Note", { render: (m) => dash(m.sourceNote) }),
+      sortableColumn("remark", "Remark", { render: (m) => dash(m.remark) }),
+      // Let's Run extras
+      sortableColumn("registrationCount", "Runs", { render: (m) => m.registrationCount || 0 }),
+      sortableColumn("lastRegisteredAt", "Last Registered", { render: (m) => formatDateTime(m.lastRegisteredAt) }),
       {
-        key: "actions",
-        label: "Action",
+        key: "action",
+        label: "Actions",
         sortable: false,
-        render: (item) => (
-          <button
-            type="button"
-            data-row-action
-            className="runPage__actionButton runPage__actionButton--row"
-            onClick={(e) => openRowMenu(e, item)}
-            disabled={deleting}
-            aria-haspopup="menu"
-            aria-expanded={rowMenu?.item._id === item._id}
-          >
-            Action
-            <FaChevronDown />
-          </button>
+        headerClassName: "contactPage__actionCol",
+        cellClassName: "contactPage__actionCol",
+        render: (m) => (
+          <div className="contactAction__wrapper" ref={openActionMenuId === m._id ? actionMenuRef : null}>
+            <button
+              type="button"
+              className="contactAction__button"
+              onClick={() => setOpenActionMenuId((id) => (id === m._id ? null : m._id))}
+              disabled={deleting}
+            >
+              Action
+              <FaChevronDown className="contactAction__icon" />
+            </button>
+
+            <div className={`contactAction__menu ${openActionMenuId === m._id ? "contactAction__menuOpen" : ""}`}>
+              <button
+                type="button"
+                className="contactAction__item contactAction__itemEdit"
+                onClick={() => {
+                  setOpenActionMenuId(null);
+                  setEditContact(m);
+                }}
+              >
+                Edit
+              </button>
+              <button type="button" className="contactAction__item contactAction__itemDelete" onClick={() => handleDeleteOne(m)}>
+                Delete
+              </button>
+            </div>
+          </div>
         ),
       },
-    ],
+    ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [startIndex, items, selected, allOnPage, someOnPage, togglePage, toggleRow, deleting, page, rowMenu]
-  );
+  }, [members, selected, allOnPageSelected, someOnPageSelected, openActionMenuId, deleting, sortBy, sortOrder, currentPage]);
 
   return (
     <CommonListLayout
-      pageClassName="companyCategoryPage__page"
-      mainAreaClassName="companyCategoryPage__mainArea"
-      contentClassName="companyCategoryPage__content"
+      pageClassName="contactPage__page"
+      mainAreaClassName="contactPage__mainArea"
+      contentClassName="contactPage__content"
       headerTitle="Contact Book"
+      outsideMainArea={
+        <>
+          {isImportOpen && (
+            <ImportContactBookModal
+              cityLifestyleConnected={clConnected}
+              onClose={() => setIsImportOpen(false)}
+              onImported={() => setRefreshKey((k) => k + 1)}
+            />
+          )}
+          {isAddOpen && (
+            <ContactBookModal
+              contact={null}
+              cityLifestyleConnected={clConnected}
+              onClose={() => setIsAddOpen(false)}
+              onSaved={() => setRefreshKey((k) => k + 1)}
+            />
+          )}
+          {editContact && (
+            <ContactBookModal
+              contact={editContact}
+              cityLifestyleConnected={clConnected}
+              onClose={() => setEditContact(null)}
+              onSaved={() => setRefreshKey((k) => k + 1)}
+            />
+          )}
+        </>
+      }
     >
       <CommonPageHeader
-        containerClassName="companyCategoryPage__topRow"
+        containerClassName="contactPage__topRow"
         title="Contact Book"
-        titleClassName="companyCategoryPage__pageTitle"
+        titleClassName="contactPage__pageTitle"
         titleStyle={{ textAlign: "start", display: "block" }}
+        breadcrumb={
+          <div className="contactPage__breadcrumb">
+            <Link to="/dashboard" className="appBreadcrumbLink">Dashboard</Link>
+            <span>-</span>
+            <span className="contactPage__breadcrumbActive">Contact Book</span>
+          </div>
+        }
+        actions={
+          <div className="contactPage__headerActions">
+            <button type="button" className="contactPage__createButton" onClick={() => setIsAddOpen(true)}>
+              <FaUserPlus />
+              Add Contact
+            </button>
+
+            <button type="button" className="contactPage__createButton" onClick={handleExportExcel} disabled={!total || exporting}>
+              <FaDownload />
+              {exporting ? "Exporting..." : `Export Excel (${selectedCount > 0 ? selectedCount : total})`}
+            </button>
+
+            <button type="button" className="contactPage__createButton" onClick={() => setIsImportOpen(true)}>
+              <FaFileExcel />
+              Import Excel / CSV
+            </button>
+
+            {clConnected && (
+              <button type="button" className="contactPage__createButton" onClick={handleSync} disabled={syncing}>
+                <FaSync />
+                {syncing ? "Syncing..." : "Sync City Lifestyle"}
+              </button>
+            )}
+          </div>
+        }
       />
 
-      <div className="companyCategoryPage__tableCard appCard">
-        <div className="companyCategoryPage__tableControls">
+      <div className="contactPage__tableCard appCard">
+        <div className="contactPage__statusTabs" role="tablist">
+          {SOURCE_TABS.map((tab) => (
+            <button
+              key={tab.countKey}
+              type="button"
+              role="tab"
+              aria-selected={source === tab.value}
+              className={`contactPage__statusTab contactPage__statusTab--${tab.tone} ${
+                source === tab.value ? "contactPage__statusTabActive" : ""
+              }`}
+              onClick={() => {
+                setSource(tab.value);
+                setCurrentPage(1);
+              }}
+            >
+              {tab.label}
+              <span className="contactPage__statusTabCount">{counts[tab.countKey] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+
+        {selectedCount > 0 && (
+          <div className="contactPage__bulkBar">
+            <span className="contactPage__bulkCount">{selectedCount} selected</span>
+
+            <div className="contactPage__bulkButtons">
+              <button
+                type="button"
+                className="contactPage__bulkBtn contactPage__bulkBtn--reject"
+                onClick={handleDeleteSelected}
+                disabled={deleting}
+              >
+                <FaTrash /> {deleting ? "Deleting..." : `Delete selected (${selectedCount})`}
+              </button>
+
+              {total > selectedCount && (
+                <button
+                  type="button"
+                  className="contactPage__bulkBtn contactPage__bulkBtn--pending"
+                  onClick={selectEverything}
+                  disabled={selectingAll}
+                >
+                  {selectingAll ? "Selecting..." : `Select all ${total}`}
+                </button>
+              )}
+
+              <button type="button" className="contactPage__bulkBtn contactPage__bulkBtn--clear" onClick={() => setSelected({})}>
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="contactPage__tableControls">
           <CommonSelect
-            className="companyCategoryPage__rowsSelect"
+            className="contactPage__rowsSelect"
             value={rowsPerPage}
             onChange={(e) => {
               setRowsPerPage(Number(e.target.value));
-              setPage(1);
+              setCurrentPage(1);
             }}
             options={ROWS_PER_PAGE_OPTIONS}
           />
 
           <CommonSearch
-            containerClassName="companyCategoryPage__searchBox"
-            inputClassName="companyCategoryPage__searchInput"
+            containerClassName="contactPage__searchBox"
+            inputClassName="contactPage__searchInput"
             icon={<FaSearch />}
             type="text"
-            placeholder="Search name, mobile, email..."
+            placeholder="Search name, mobile, company..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.preventDefault();
-            }}
           />
 
-          <div className="runPage__controlButtons">
-            {selectedCount > 0 && (
-              <button type="button" className="runPage__bulkButton runPage__bulkButton--delete" onClick={handleDeleteSelected} disabled={deleting}>
-                <FaTrash />
-                {deleting ? "Deleting..." : `Delete (${selectedCount})`}
-              </button>
-            )}
-            <button type="button" className="runPage__exportButton" onClick={handleExport} disabled={exporting || total === 0}>
-              <FaFileExcel />
-              {exporting ? "Downloading..." : "Export Contact Book"}
-            </button>
-          </div>
+          {/* Several categories / references can be ticked at once. */}
+          <MultiSelect
+            value={professionFilter}
+            onChange={(next) => {
+              setProfessionFilter(next);
+              setCurrentPage(1);
+            }}
+            placeholder="All Company Categories"
+            searchPlaceholder="Search category..."
+            options={professionOptions}
+          />
+
+          <MultiSelect
+            value={referenceFilter}
+            onChange={(next) => {
+              setReferenceFilter(next);
+              setCurrentPage(1);
+            }}
+            placeholder="All References"
+            searchPlaceholder="Search reference..."
+            options={referenceOptions}
+          />
+
+          <CommonSelect
+            className="contactPage__filterSelect"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setCurrentPage(1);
+            }}
+            options={STATUS_OPTIONS}
+          />
         </div>
 
-        {selectedCount > 0 && (
-          <div className="runPage__selectBar">
-            <span className="runPage__selectCount">
-              {selectedCount} selected
-              {selectedCount < total && (
-                <button type="button" className="runPage__selectLink" onClick={selectEverything} disabled={selectingAll}>
-                  {selectingAll ? "Selecting..." : `Select all ${total}`}
-                </button>
-              )}
-            </span>
-            <button type="button" className="runPage__selectLink" onClick={() => setSelected({})}>
-              Clear selection
-            </button>
-          </div>
-        )}
-
-        <div className="formLinks__tableWrapper">
+        <div className="contactPage__tableWrapper">
           <CommonTable
             columns={columns}
-            data={items}
+            data={members}
             rowKey="_id"
-            loading={loading && items.length === 0}
-            loadingMessage="Loading..."
-            error={listError}
-            errorMessage="Failed to load the Contact Book."
-            emptyMessage="No contacts yet. People are added here when they register."
-            tableClassName="companyCategoryPage__table"
-            thContentClassName="companyCategoryPage__thContent"
-            sortIconClassName="companyCategoryPage__sortIcon"
+            loading={loading && members.length === 0}
+            loadingMessage="Loading contacts..."
+            error={error}
+            errorMessage="Failed to load contacts."
+            emptyMessage="No contacts found. Use Add Contact or Import Excel / CSV to add contacts."
+            stateCellClassName="contactPage__stateCell"
+            stateCellStyle={{}}
+            rowClassName={(m) => (openActionMenuId === m._id ? "contactPage__rowActive" : "")}
+            tableClassName="contactPage__table"
+            thContentClassName="contactPage__thContent"
+            sortIconClassName="contactPage__sortIcon"
           />
         </div>
 
         <CommonPagination
-          currentPage={page}
+          currentPage={currentPage}
           totalPages={totalPages}
           rangeStart={total === 0 ? 0 : startIndex + 1}
           rangeEnd={endIndex}
           totalItems={total}
           showControls={total > rowsPerPage}
-          onPageSelect={(n) => setPage(n)}
-          onPrevious={() => page > 1 && setPage(page - 1)}
-          onNext={() => page < totalPages && setPage(page + 1)}
-          prevDisabled={page === 1 || loading}
-          nextDisabled={page >= totalPages || loading}
-          pageButtonDisabled={loading}
+          onPageSelect={(page) => setCurrentPage(page)}
+          onPrevious={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+          onNext={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+          prevDisabled={currentPage === 1}
+          nextDisabled={currentPage === totalPages}
         />
       </div>
-
-      {rowMenu && (
-        <div
-          ref={rowMenuRef}
-          className="runPage__menu runPage__menu--row"
-          role="menu"
-          style={{ position: "fixed", top: rowMenu.top, left: rowMenu.left, right: "auto" }}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            className="runPage__menuItem"
-            onClick={() => {
-              setEditItem(rowMenu.item);
-              setRowMenu(null);
-            }}
-          >
-            <FaEdit />
-            Edit
-          </button>
-          <button type="button" role="menuitem" className="runPage__menuItem runPage__menuItem--danger" onClick={() => handleDeleteOne(rowMenu.item)}>
-            <FaTrash />
-            Delete
-          </button>
-        </div>
-      )}
-
-      {editItem && (
-        <EditContactBookModal item={editItem} onClose={() => setEditItem(null)} onSaved={() => setReloadKey((k) => k + 1)} />
-      )}
     </CommonListLayout>
   );
 }
