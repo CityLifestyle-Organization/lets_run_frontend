@@ -26,7 +26,7 @@ const localMobile = (value) => {
  * edit one (Action -> Edit). Same fields and order as the Contact Book of
  * City Lifestyle. Required: Full Name + WhatsApp Number.
  */
-export default function ContactBookModal({ contact = null, cityLifestyleConnected = true, onClose, onSaved }) {
+export default function ContactBookModal({ contact = null, connected = {}, onClose, onSaved }) {
   const isEdit = Boolean(contact?._id);
   contact = contact || {};
 
@@ -40,7 +40,7 @@ export default function ContactBookModal({ contact = null, cityLifestyleConnecte
     city: contact.city || "",
     state: contact.state || "",
     sourceNote: contact.sourceNote || "",
-    // Add only: where the new contact is saved. "cl" is ALSO saved in City Lifestyle.
+    // Add only: where the new contact is saved. "cl" / "cafe" is ALSO saved in that app.
     tag: "lr",
     remark: contact.remark || "",
     memberStatus: normalizeStatus(contact.memberStatus),
@@ -369,8 +369,11 @@ export default function ContactBookModal({ contact = null, cityLifestyleConnecte
               <label className="contactFieldLabel" htmlFor="cb-tag">Source</label>
               <select id="cb-tag" className="contactFieldSelect" value={form.tag} onChange={setField("tag")}>
                 <option value="lr">Let's Run</option>
-                <option value="cl" disabled={!cityLifestyleConnected}>
-                  City Lifestyle{cityLifestyleConnected ? "" : " (not connected)"}
+                <option value="cl" disabled={!connected.cl}>
+                  City Lifestyle{connected.cl ? "" : " (not connected)"}
+                </option>
+                <option value="cafe" disabled={!connected.cafe}>
+                  Cafe Launching{connected.cafe ? "" : " (not connected)"}
                 </option>
               </select>
             </div>

@@ -43,9 +43,9 @@ import "../assets/CSS/MemberList.css";
 import "../assets/CSS/ContactBook.css";
 
 // Sidebar -> "Contact Book". Same fields, filters and look as the Contact Book
-// of City Lifestyle, and it shows BOTH City Lifestyle and Let's Run contacts
-// (Source column + the All / City Lifestyle / Let's Run tabs). The same number
-// in both = one row with two tags.
+// of City Lifestyle, and it shows City Lifestyle, Let's Run AND Cafe Launching
+// contacts (Source column + the All / City Lifestyle / Let's Run / Cafe Launching
+// tabs). The same number in two apps = one row with two tags.
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50, 100].map((n) => ({ value: n, label: String(n) }));
 ROWS_PER_PAGE_OPTIONS.push(ALL_ROWS_OPTION);
 
@@ -53,9 +53,10 @@ const SOURCE_TABS = [
   { value: "", label: "All", countKey: "all", tone: "all" },
   { value: "cl", label: "City Lifestyle", countKey: "cl", tone: "hamper" },
   { value: "lr", label: "Let's Run", countKey: "lr", tone: "pending" },
+  { value: "cafe", label: "Cafe Launching", countKey: "cafe", tone: "approved" },
 ];
 
-const TAG_LABEL = { cl: "City Lifestyle", lr: "Let's Run" };
+const TAG_LABEL = { cl: "City Lifestyle", lr: "Let's Run", cafe: "Cafe Launching" };
 
 const STATUS_OPTIONS = [
   { value: "", label: "All Status" },
@@ -72,7 +73,7 @@ export default function ContactBook() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [counts, setCounts] = useState({ all: 0, cl: 0, lr: 0 });
-  const [clConnected, setClConnected] = useState(true);
+  const [connected, setConnected] = useState({ cl: true, cafe: true });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -156,7 +157,7 @@ export default function ContactBook() {
         setTotal(data.total || 0);
         setTotalPages(data.totalPages || 1);
         if (data.summary) setCounts(data.summary);
-        if (typeof data.cityLifestyleConnected === "boolean") setClConnected(data.cityLifestyleConnected);
+        if (data.connected) setConnected(data.connected);
         setError(false);
       })
       .catch((err) => {
@@ -209,10 +210,10 @@ export default function ContactBook() {
     setSyncing(true);
     try {
       const res = await syncCityLifestyleApi();
-      showSuccess(res?.message || "City Lifestyle synced.");
+      showSuccess(res?.message || "Contacts synced.");
       setRefreshKey((k) => k + 1);
     } catch (err) {
-      showError(getErrorText(err, "Unable to sync City Lifestyle."));
+      showError(getErrorText(err, "Unable to sync the other contact books."));
     } finally {
       setSyncing(false);
     }
@@ -312,7 +313,7 @@ export default function ContactBook() {
     deleteIds(
       ids,
       `Delete ${ids.length} ${ids.length === 1 ? "contact" : "contacts"}?`,
-      "Let's Run contacts are deleted. A contact that is in both keeps only its City Lifestyle tag, and a City Lifestyle-only contact is not deleted here. Run Report entries are not touched."
+      "Let's Run contacts are deleted. A contact that is also in City Lifestyle / Cafe Launching keeps only that tag, and a City Lifestyle / Cafe Launching-only contact is not deleted here. Run Report entries are not touched."
     );
   };
 
@@ -467,7 +468,7 @@ export default function ContactBook() {
         <>
           {isImportOpen && (
             <ImportContactBookModal
-              cityLifestyleConnected={clConnected}
+              connected={connected}
               onClose={() => setIsImportOpen(false)}
               onImported={() => setRefreshKey((k) => k + 1)}
             />
@@ -475,7 +476,7 @@ export default function ContactBook() {
           {isAddOpen && (
             <ContactBookModal
               contact={null}
-              cityLifestyleConnected={clConnected}
+              connected={connected}
               onClose={() => setIsAddOpen(false)}
               onSaved={() => setRefreshKey((k) => k + 1)}
             />
@@ -483,7 +484,7 @@ export default function ContactBook() {
           {editContact && (
             <ContactBookModal
               contact={editContact}
-              cityLifestyleConnected={clConnected}
+              connected={connected}
               onClose={() => setEditContact(null)}
               onSaved={() => setRefreshKey((k) => k + 1)}
             />
@@ -520,10 +521,10 @@ export default function ContactBook() {
               Import Excel / CSV
             </button>
 
-            {clConnected && (
+            {(connected.cl || connected.cafe) && (
               <button type="button" className="contactPage__createButton" onClick={handleSync} disabled={syncing}>
                 <FaSync />
-                {syncing ? "Syncing..." : "Sync City Lifestyle"}
+                {syncing ? "Syncing..." : "Sync Contacts"}
               </button>
             )}
           </div>

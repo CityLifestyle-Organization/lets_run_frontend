@@ -9,10 +9,11 @@ import "../assets/CSS/CreateContactModal.css";
 const MAX_BYTES = 10 * 1024 * 1024;
 
 // Import a .xlsx / .csv into the Contact Book.
-//   Source = City Lifestyle -> saved in the City Lifestyle Contact Book
-//   Source = Let's Run      -> saved in the Let's Run Contact Book
+//   Source = Let's Run       -> saved in the Let's Run Contact Book
+//   Source = City Lifestyle  -> saved in the City Lifestyle Contact Book
+//   Source = Cafe Launching  -> saved in the Cafe Launching Contact Book
 // Same number already there -> no second row: names merged, empty fields filled.
-export default function ImportContactBookModal({ cityLifestyleConnected = true, onClose, onImported }) {
+export default function ImportContactBookModal({ connected = {}, onClose, onImported }) {
   const [tag, setTag] = useState("lr");
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
@@ -80,13 +81,18 @@ export default function ImportContactBookModal({ cityLifestyleConnected = true, 
               <label className="contactFieldLabel" htmlFor="imp-tag">Source</label>
               <select id="imp-tag" className="contactFieldSelect" value={tag} onChange={(e) => setTag(e.target.value)} disabled={busy}>
                 <option value="lr">Let's Run</option>
-                <option value="cl" disabled={!cityLifestyleConnected}>
-                  City Lifestyle{cityLifestyleConnected ? "" : " (not connected)"}
+                <option value="cl" disabled={!connected.cl}>
+                  City Lifestyle{connected.cl ? "" : " (not connected)"}
+                </option>
+                <option value="cafe" disabled={!connected.cafe}>
+                  Cafe Launching{connected.cafe ? "" : " (not connected)"}
                 </option>
               </select>
               <p className="contactFieldHint">
                 {tag === "cl"
                   ? "Saved in the City Lifestyle Contact Book (and shown here with the City Lifestyle tag)."
+                  : tag === "cafe"
+                  ? "Saved in the Cafe Launching Contact Book (and shown here with the Cafe Launching tag)."
                   : "Saved in the Let's Run Contact Book."}
               </p>
             </div>

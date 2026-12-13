@@ -81,6 +81,11 @@
   color: #b3580a;
 }
 
+.contactBook__tag--cafe {
+  background: #e3f6ec;
+  color: #1c7a4a;
+}
+
 .contactFieldHint {
   margin: 6px 0 0;
   font-size: 12px;

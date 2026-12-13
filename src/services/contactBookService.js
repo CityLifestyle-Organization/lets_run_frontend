@@ -44,7 +44,7 @@ export const exportContactBookApi = async (params) => {
   }
 };
 
-// Import a .xlsx / .csv. tag = "cl" (saved in City Lifestyle) or "lr" (Let's Run).
+// Import a .xlsx / .csv. tag = "lr" (Let's Run), "cl" (saved in City Lifestyle) or "cafe" (saved in Cafe Launching).
 // -> { success, message, data: { tagLabel, total, added, merged, unchanged, skipped, problems: [{ row, name, mobile, reason }] } }
 export const importContactBookApi = async (file, tag) => {
   const form = new FormData();
@@ -54,8 +54,8 @@ export const importContactBookApi = async (file, tag) => {
   return response.data;
 };
 
-// Copy the City Lifestyle Contact Book in now.
+// Copy the City Lifestyle + Cafe Launching Contact Books in now.
 export const syncCityLifestyleApi = async () => {
-  const response = await api.post("/contact-book/sync-city-lifestyle");
+  const response = await api.post("/contact-book/sync");
   return response.data;
 };
