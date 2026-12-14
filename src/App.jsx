@@ -1,6 +1,6 @@
 import "./App.css";
 import "./assets/CSS/PageShell.css";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { ToastContainer } from "react-toastify";
@@ -26,6 +26,7 @@ const RunReportPage = lazy(() => import("./Pages/RunReportPage"));
 const RunRegistration = lazy(() => import("./Pages/RunRegistration"));
 const ContactBook = lazy(() => import("./Pages/ContactBook"));
 // public pages (no login)
+const Home = lazy(() => import("./Pages/Home"));
 const PublicLetsRun = lazy(() => import("./Pages/PublicLetsRun"));
 const PublicRunRegister = lazy(() => import("./Pages/PublicRunRegister"));
 const Ticket = lazy(() => import("./Pages/Ticket"));
@@ -34,9 +35,11 @@ const PublicRsvp = lazy(() => import("./Pages/PublicRsvp"));
 const ScanPage = lazy(() => import("./Pages/ScanPage"));
 
 function SiteMetaHandler() {
+  const { pathname } = useLocation();
   useEffect(() => {
-    updateSiteMeta();
-  }, []);
+    // Home ("/") gets the City Lifestyle favicon/title, other pages stay Let's Run.
+    updateSiteMeta(pathname);
+  }, [pathname]);
   return null;
 }
 
@@ -57,7 +60,7 @@ function App() {
     // The public form (/lets-run) needs no admin profile.
     const path = window.location.pathname;
     const isPublic =
-      path === "/lets-run" || path === "/ticket" || path.startsWith("/run/") || path.startsWith("/rsvp/");
+      path === "/" || path === "/lets-run" || path === "/ticket" || path.startsWith("/run/") || path.startsWith("/rsvp/");
     if (localStorage.getItem("token") && !isPublic) {
       dispatch(getProfile());
     }
@@ -76,7 +79,8 @@ function App() {
         <Suspense fallback={null}>
           <Routes>
             {/* Public */}
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/home" element={<Navigate to="/" replace />} />
             <Route path="/login" element={<Login />} />
             <Route path="/lets-run" element={<PublicLetsRun />} />
             <Route path="/run/:token" element={<PublicRunRegister />} />

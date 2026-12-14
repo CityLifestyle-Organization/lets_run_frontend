@@ -1,11 +1,19 @@
-// One brand for the whole Let's Run site: tab title + favicon.
-// The icon is the bundled Let's Run PNG (transparent background), so it never depends on /public.
-import faviconUrl from "../assets/images/run/lets-run-favicon.png";
+// Tab title + favicon per route.
+//  - Home page ("/")  -> City Lifestyle favicon + title
+//  - every other page -> Let's Run favicon + title
+// Both icons are bundled PNGs (transparent background), so they never depend on /public.
+import runFaviconUrl from "../assets/images/run/lets-run-favicon.png";
+import cityFaviconUrl from "../assets/images/logo/city-lifestyle-favicon.png";
 
-const TITLE = "Let's Run";
+const RUN_TITLE = "Let's Run";
+const CITY_TITLE = "City Lifestyle";
 
-export const updateSiteMeta = () => {
-  document.title = TITLE;
+export const updateSiteMeta = (pathname = window.location.pathname) => {
+  const path = String(pathname).replace(/\/+$/, "") || "/";
+  const isHome = path === "/";
+
+  document.title = isHome ? CITY_TITLE : RUN_TITLE;
+  const faviconUrl = isHome ? cityFaviconUrl : runFaviconUrl;
 
   document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach((el) => el.remove());
   [
