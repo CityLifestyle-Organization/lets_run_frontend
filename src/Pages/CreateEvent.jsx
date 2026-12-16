@@ -241,6 +241,24 @@ const WA_VAR_KEYS = [
   ["guests", "No. of guests"],
 ];
 
+// Same parsing as the backend (utils/waTemplateVars.js): comma / new line separated, not case sensitive.
+const WA_VAR_LOOKUP = new Map(WA_VAR_KEYS.map(([key]) => [key.toLowerCase(), key]));
+const parseWaVars = (value) => {
+  const keys = [];
+  const invalid = [];
+  String(value || "")
+    .split(/[,\n]+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .forEach((raw) => {
+      const key = WA_VAR_LOOKUP.get(raw.toLowerCase());
+      if (key) keys.push(key);
+      else invalid.push(raw);
+    });
+  return { keys, invalid };
+};
+const WA_VAR_LABELS = Object.fromEntries(WA_VAR_KEYS);
+
 // The two messages of a Let's Run event (fields: <prefix>Template / <prefix>Language / <prefix>Vars).
 const WA_MESSAGES = [
   {
@@ -249,6 +267,7 @@ const WA_MESSAGES = [
     sub: "Sent after the runner registers, with the entry pass link.",
     tplPlaceholder: "lets_run_registration_confirmed (blank = default)",
     varsPlaceholder: "name, title, longDate, time, distance, venue, mapLink, passLink",
+    defaultKeys: ["name", "title", "longDate", "time", "distance", "venue", "mapLink", "passLink"],
   },
   {
     prefix: "waReminder",
@@ -256,6 +275,7 @@ const WA_MESSAGES = [
     sub: "Attendance reminder with Yes and No buttons.",
     tplPlaceholder: "lets_run_reminder (blank = default)",
     varsPlaceholder: "name, date, time",
+    defaultKeys: ["name", "date", "time"],
   },
 ];
 
@@ -332,6 +352,9 @@ export default function CreateEvent() {
   const toggleMessage = useCallback((prefix) => {
     setOpenMessages((prev) => ({ ...prev, [prefix]: !prev[prefix] }));
   }, []);
+  // The "Template Variables" box that was used last: a click on a variable chip goes there.
+  const [activeVarsPrefix, setActiveVarsPrefix] = useState(null);
+  const varsRefs = useRef({});
   const [existingRunImages, setExistingRunImages] = useState({});
   const handleRunImageChange = useCallback((key, next) => {
     setRunImageEdits((prev) => ({ ...prev, [key]: next }));
@@ -493,6 +516,27 @@ export default function CreateEvent() {
       clearFieldError(field);
     },
     [clearFieldError]
+  );
+
+  // Click on a variable chip -> adds it at the end of the Template Variables box in use.
+  const handleInsertVar = useCallback(
+    (key) => {
+      const openOnes = WA_MESSAGES.map((m) => m.prefix).filter((p) => openMessages[p]);
+      const target = openOnes.includes(activeVarsPrefix) ? activeVarsPrefix : openOnes[0];
+      if (!target) {
+        showError("Open a message below first (Registration / Reminder), then click a variable.");
+        return;
+      }
+      const field = `${target}Vars`;
+      setFormData((prev) => {
+        const current = String(prev[field] || "").replace(/[,\s]+$/, "");
+        return { ...prev, [field]: current ? `${current}, ${key}` : key };
+      });
+      clearFieldError(field);
+      setActiveVarsPrefix(target);
+      requestAnimationFrame(() => varsRefs.current[target]?.focus());
+    },
+    [openMessages, activeVarsPrefix, clearFieldError]
   );
 
   // Latitude/Longitude change handler: sanitizes to numeric-only input as the
@@ -681,9 +725,29 @@ export default function CreateEvent() {
       if (endErr) errors.endDateTime = endErr;
     }
 
+    // Template variables: a typo is shown here instead of a failed WhatsApp message later.
+    WA_MESSAGES.forEach((m) => {
+      const { invalid } = parseWaVars(formData[`${m.prefix}Vars`]);
+      if (invalid.length) {
+        errors[`${m.prefix}Vars`] = `Unknown variable: ${invalid.join(", ")}. Use only the variables listed above.`;
+      }
+    });
+
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
-      setActivePart(1); // every required field is in part 1
+      const onlyWa = Object.keys(errors).every((k) => k.endsWith("Vars"));
+      if (onlyWa) {
+        setOpenMessages((prev) => {
+          const next = { ...prev };
+          WA_MESSAGES.forEach((m) => {
+            if (errors[`${m.prefix}Vars`]) next[m.prefix] = true;
+          });
+          return next;
+        });
+        setActivePart(2);
+      } else {
+        setActivePart(1); // every required field is in part 1
+      }
       return;
     }
 
@@ -1159,11 +1223,20 @@ export default function CreateEvent() {
                   <span className="waKeys__title">Variables you can use in {"{{1}}, {{2}}"} ...</span>
                   <div className="waKeys__list">
                     {WA_VAR_KEYS.map(([key, label]) => (
-                      <code key={key} className="waKeys__chip" title={label}>
+                      <button
+                        key={key}
+                        type="button"
+                        className="waKeys__chip"
+                        title={label}
+                        onClick={() => handleInsertVar(key)}
+                      >
                         {key}
-                      </code>
+                      </button>
                     ))}
                   </div>
+                  <small className="waKeys__hint">
+                    Open a message below, then click a word to add it to its Template Variables.
+                  </small>
                 </div>
 
                 <div className="waGroup">
@@ -1264,17 +1337,55 @@ export default function CreateEvent() {
                               <label className="createEvent__label" htmlFor={`createEvent-${m.prefix}Vars`}>
                                 Template Variables
                               </label>
-                              <input
+                              <textarea
                                 id={`createEvent-${m.prefix}Vars`}
-                                type="text"
-                                className="createEvent__input"
+                                ref={(el) => {
+                                  varsRefs.current[m.prefix] = el;
+                                }}
+                                className={`createEvent__input waItem__varsTextarea ${
+                                  formErrors[`${m.prefix}Vars`] ? "createEvent__input--error" : ""
+                                }`}
+                                rows={3}
                                 placeholder={m.varsPlaceholder}
                                 value={formData[`${m.prefix}Vars`]}
                                 onChange={handleFieldChange(`${m.prefix}Vars`)}
+                                onFocus={() => setActiveVarsPrefix(m.prefix)}
+                                aria-describedby={`createEvent-${m.prefix}Vars-error`}
+                                spellCheck={false}
+                              />
+                              <FieldError
+                                id={`createEvent-${m.prefix}Vars-error`}
+                                message={formErrors[`${m.prefix}Vars`]}
                               />
                               <small className="createEvent__hint">
-                                What {"{{1}}, {{2}}, {{3}}"} ... of the template are, in order. Blank = default order.
+                                Separate with commas. First word = {"{{1}}"}, second = {"{{2}}"} and so on. Blank = default order. Click a word above to add it here.
                               </small>
+                              {(() => {
+                                const { keys, invalid } = parseWaVars(formData[`${m.prefix}Vars`]);
+                                const shown = keys.length ? keys : m.defaultKeys;
+                                return (
+                                  <div className="waPreview">
+                                    <span className="waPreview__title">
+                                      {keys.length ? "This is what will be sent:" : "Default order (nothing typed):"}
+                                    </span>
+                                    <ol className="waPreview__list">
+                                      {shown.map((key, idx) => (
+                                        <li key={`${key}-${idx}`}>
+                                          <code>{`{{${idx + 1}}}`}</code>
+                                          <span>
+                                            <b>{key}</b> &ndash; {WA_VAR_LABELS[key]}
+                                          </span>
+                                        </li>
+                                      ))}
+                                    </ol>
+                                    {invalid.length > 0 && (
+                                      <span className="waPreview__warn">
+                                        Not a valid variable: {invalid.join(", ")}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })()}
                             </div>
                           </div>
                         )}
