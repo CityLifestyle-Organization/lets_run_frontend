@@ -23,6 +23,7 @@ import MultiSelect from "../Components/MultiSelect";
 import ContactBookModal from "../Components/ContactBookModal";
 import ImportContactBookModal from "../Components/ImportContactBookModal";
 import { ContactPerson, InstagramLink } from "../Components/ContactAvatar";
+import "../assets/CSS/ContactBookTags.css";
 import {
   getContactBookApi,
   getContactBookFiltersApi,
@@ -37,26 +38,28 @@ import { showError, showSuccess } from "../utilits/toast";
 import { getErrorText } from "../utilits/apiError";
 import { ALL_ROWS, ALL_ROWS_OPTION } from "../utilits/rowsPerPage";
 
-// Same look as the Contact Book of City Lifestyle.
+// Same look as the Contact Book of Parv.
 import "../assets/CSS/ContactList.css";
 import "../assets/CSS/MemberList.css";
 import "../assets/CSS/ContactBook.css";
 
 // Sidebar -> "Contact Book". Same fields, filters and look as the Contact Book
-// of City Lifestyle, and it shows City Lifestyle, Let's Run AND Cafe Launching
-// contacts (Source column + the All / City Lifestyle / Let's Run / Cafe Launching
+// of Parv, and it shows Parv, Let's Run AND Achieve
+// contacts (Source column + the All / Parv / Let's Run / Achieve
 // tabs). The same number in two apps = one row with two tags.
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50, 100].map((n) => ({ value: n, label: String(n) }));
 ROWS_PER_PAGE_OPTIONS.push(ALL_ROWS_OPTION);
 
 const SOURCE_TABS = [
   { value: "", label: "All", countKey: "all", tone: "all" },
-  { value: "cl", label: "City Lifestyle", countKey: "cl", tone: "hamper" },
+  { value: "cl", label: "Parv", countKey: "cl", tone: "hamper" },
   { value: "lr", label: "Let's Run", countKey: "lr", tone: "pending" },
-  { value: "cafe", label: "Cafe Launching", countKey: "cafe", tone: "approved" },
+  { value: "cafe", label: "Achieve", countKey: "cafe", tone: "approved" },
+  { value: "creator", label: "City Lifestyle", countKey: "creator", tone: "all" },
+  { value: "sparkle", label: "Sparkle", countKey: "sparkle", tone: "pending" },
 ];
 
-const TAG_LABEL = { cl: "City Lifestyle", lr: "Let's Run", cafe: "Cafe Launching" };
+const TAG_LABEL = { cl: "Parv", lr: "Let's Run", cafe: "Achieve", creator: "City Lifestyle", sparkle: "Sparkle" };
 
 const STATUS_OPTIONS = [
   { value: "", label: "All Status" },
@@ -73,7 +76,7 @@ export default function ContactBook() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [counts, setCounts] = useState({ all: 0, cl: 0, lr: 0 });
-  const [connected, setConnected] = useState({ cl: true, cafe: true });
+  const [connected, setConnected] = useState({ cl: true, cafe: true, creator: true, sparkle: true });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -100,7 +103,7 @@ export default function ContactBook() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editContact, setEditContact] = useState(null);
 
-  // Row "Action" dropdown (same as City Lifestyle).
+  // Row "Action" dropdown (same as Parv).
   const [openActionMenuId, setOpenActionMenuId] = useState(null);
   const actionMenuRef = useRef(null);
 
@@ -313,7 +316,7 @@ export default function ContactBook() {
     deleteIds(
       ids,
       `Delete ${ids.length} ${ids.length === 1 ? "contact" : "contacts"}?`,
-      "Let's Run contacts are deleted. A contact that is also in City Lifestyle / Cafe Launching keeps only that tag, and a City Lifestyle / Cafe Launching-only contact is not deleted here. Run Report entries are not touched."
+      "Let's Run contacts are deleted. A contact that is also in Parv / Achieve keeps only that tag, and a Parv / Achieve-only contact is not deleted here. Run Report entries are not touched."
     );
   };
 
@@ -328,7 +331,7 @@ export default function ContactBook() {
   const professionOptions = professions.map((p) => ({ value: p, label: p }));
   const referenceOptions = references.map((r) => ({ value: r, label: r }));
 
-  // ---------- table (same order and names as City Lifestyle) ----------
+  // ---------- table (same order and names as Parv) ----------
   const columns = useMemo(() => {
     const sortableColumn = (key, label, extra = {}) => {
       const isSortable = SORTABLE_COLUMNS.includes(key);
@@ -371,8 +374,10 @@ export default function ContactBook() {
       },
       sortableColumn("name", "Full Name", {
         cellClassName: "contactPage__contactName",
-        render: (m) => <ContactPerson name={m.name} image={m.profileImage} />,
+        render: (m) => <ContactPerson name={m.name} image={m.profileImage} zoom />,
       }),
+      // Instagram link right next to the name.
+      sortableColumn("instagramId", "Instagram Link", { render: (m) => <InstagramLink id={m.instagramId} /> }),
       // Where the contact comes from. Both tags when the number is in both.
       sortableColumn("tags", "Source", {
         render: (m) =>
@@ -401,7 +406,6 @@ export default function ContactBook() {
       sortableColumn("profession", "Company Category", { render: (m) => dash(m.profession) }),
       sortableColumn("address", "Address", { render: (m) => dash(m.address) }),
       sortableColumn("area", "Area", { render: (m) => dash(m.area) }),
-      sortableColumn("instagramId", "Instagram Link", { render: (m) => <InstagramLink id={m.instagramId} /> }),
       sortableColumn("relationship", "Relationship", { render: (m) => m.relationship || "Single" }),
       sortableColumn("spouseName", "Spouse Name", {
         render: (m) => <ContactPerson name={m.spouseName} image={m.spouseProfileImage} />,
@@ -521,7 +525,7 @@ export default function ContactBook() {
               Import Excel / CSV
             </button>
 
-            {(connected.cl || connected.cafe) && (
+            {(connected.cl || connected.cafe || connected.creator || connected.sparkle) && (
               <button type="button" className="contactPage__createButton" onClick={handleSync} disabled={syncing}>
                 <FaSync />
                 {syncing ? "Syncing..." : "Sync Contacts"}

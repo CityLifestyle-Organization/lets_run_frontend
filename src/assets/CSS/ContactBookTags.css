@@ -1,0 +1,9 @@
+/* Extra Source tag colours (City Lifestyle, Sparkle). */
+.contactBook__tag--creator {
+  background: #e8efff;
+  color: #2a4fb0;
+}
+.contactBook__tag--sparkle {
+  background: #fdeaf4;
+  color: #b0307a;
+}

@@ -7,7 +7,7 @@ import { showError, showSuccess } from "../utilits/toast";
 import { getInstagramUrl, instagramLinkError } from "../utilits/instagram";
 import { newReferencesFrom } from "../utilits/references";
 import ContactPhotoPicker from "./ContactPhotoPicker";
-// Same look as Create Contact of City Lifestyle.
+// Same look as Create Contact of Parv.
 import "../assets/CSS/CreateContactModal.css";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -24,7 +24,7 @@ const localMobile = (value) => {
 /**
  * Add a contact (Contact Book -> Add Contact) or, when `contact` is passed,
  * edit one (Action -> Edit). Same fields and order as the Contact Book of
- * City Lifestyle. Required: Full Name + WhatsApp Number.
+ * Parv. Required: Full Name + WhatsApp Number.
  */
 export default function ContactBookModal({ contact = null, connected = {}, onClose, onSaved }) {
   const isEdit = Boolean(contact?._id);
@@ -370,10 +370,13 @@ export default function ContactBookModal({ contact = null, connected = {}, onClo
               <select id="cb-tag" className="contactFieldSelect" value={form.tag} onChange={setField("tag")}>
                 <option value="lr">Let's Run</option>
                 <option value="cl" disabled={!connected.cl}>
-                  City Lifestyle{connected.cl ? "" : " (not connected)"}
+                  Parv{connected.cl ? "" : " (not connected)"}
+                </option>
+                <option value="creator" disabled={!connected.creator}>
+                  City Lifestyle{connected.creator ? "" : " (not connected)"}
                 </option>
                 <option value="cafe" disabled={!connected.cafe}>
-                  Cafe Launching{connected.cafe ? "" : " (not connected)"}
+                  Achieve{connected.cafe ? "" : " (not connected)"}
                 </option>
               </select>
             </div>
