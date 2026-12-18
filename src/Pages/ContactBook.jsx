@@ -42,6 +42,7 @@ import { ALL_ROWS, ALL_ROWS_OPTION } from "../utilits/rowsPerPage";
 import "../assets/CSS/ContactList.css";
 import "../assets/CSS/MemberList.css";
 import "../assets/CSS/ContactBook.css";
+import "../assets/CSS/SourceTagColors.css";
 
 // Sidebar -> "Contact Book". Same fields, filters and look as the Contact Book
 // of Parv, and it shows Parv, Let's Run AND Achieve
@@ -51,12 +52,12 @@ const ROWS_PER_PAGE_OPTIONS = [5, 10, 20, 50, 100].map((n) => ({ value: n, label
 ROWS_PER_PAGE_OPTIONS.push(ALL_ROWS_OPTION);
 
 const SOURCE_TABS = [
-  { value: "", label: "All", countKey: "all", tone: "all" },
-  { value: "cl", label: "Parv", countKey: "cl", tone: "hamper" },
-  { value: "lr", label: "Let's Run", countKey: "lr", tone: "pending" },
-  { value: "cafe", label: "Achieve", countKey: "cafe", tone: "approved" },
-  { value: "creator", label: "City Lifestyle", countKey: "creator", tone: "all" },
-  { value: "sparkle", label: "Sparkle", countKey: "sparkle", tone: "pending" },
+  { value: "", label: "All", countKey: "all", tone: "src-all" },
+  { value: "cl", label: "Parv", countKey: "cl", tone: "src-cl" },
+  { value: "cafe", label: "Achieve", countKey: "cafe", tone: "src-cafe" },
+  { value: "lr", label: "Let's Run", countKey: "lr", tone: "src-lr" },
+  { value: "creator", label: "City Lifestyle", countKey: "creator", tone: "src-creator" },
+  { value: "sparkle", label: "Sparkle", countKey: "sparkle", tone: "src-sparkle" },
 ];
 
 const TAG_LABEL = { cl: "Parv", lr: "Let's Run", cafe: "Achieve", creator: "City Lifestyle", sparkle: "Sparkle" };
