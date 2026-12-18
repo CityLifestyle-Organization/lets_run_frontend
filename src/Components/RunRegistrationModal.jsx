@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FaTimes } from "react-icons/fa";
 
 import { createRunRegistrationApi } from "../services/runRegistrationService";
-import { showError, showSuccess, showWarning } from "../utilits/toast";
+import { showError, showSuccess } from "../utilits/toast";
 import { getErrorText } from "../utilits/apiError";
 import {
   isValidMobileNumber,
@@ -51,18 +51,12 @@ export default function RunRegistrationModal({ onClose, onSaved }) {
 
     setSaving(true);
     try {
-      const res = await createRunRegistrationApi({
+      await createRunRegistrationApi({
         name: name.replace(/\s+/g, " ").trim(),
         mobile,
       });
 
-      // The entry is saved even if WhatsApp failed - the admin can use
-      // "Resend Link" from the list afterwards.
-      if (res?.whatsappSent === false) {
-        showWarning("Saved, but the WhatsApp message could not be sent. Use Resend Link.");
-      } else {
-        showSuccess("Added. Registration link sent on WhatsApp.");
-      }
+      showSuccess("Added.");
       onSaved();
       onClose();
     } catch (err) {

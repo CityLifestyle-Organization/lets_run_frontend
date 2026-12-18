@@ -30,6 +30,9 @@ const siteBase = () =>
 
 export const buildRunLink = (token) => `${siteBase()}/run/${token}`;
 
+// The pass page the runner gets on WhatsApp: <site>/ticket?qr=<Invitation ID>
+export const buildRunPassLink = (qr) => `${siteBase()}/ticket?qr=${encodeURIComponent(qr)}`;
+
 /* =========================================================
    ADMIN (login needed)
    ========================================================= */

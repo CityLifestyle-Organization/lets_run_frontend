@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FaSearch, FaFileExcel, FaChevronDown, FaTrash, FaPaperPlane, FaBell } from "react-icons/fa";
+import { FaSearch, FaFileExcel, FaChevronDown, FaTrash, FaPaperPlane, FaBell, FaEye } from "react-icons/fa";
 
 import CommonSearch from "./CommonSearch";
 import CommonSelect from "./CommonSelect";
@@ -12,6 +12,7 @@ import {
   resendRunRegistrationApi,
   resendRunRegistrationsApi,
   sendRunRemindersApi,
+  buildRunPassLink,
 } from "../services/runRegistrationService";
 import { confirmDialog } from "../utilits/appSwal";
 import { saveBlob } from "../utilits/download";
@@ -376,6 +377,16 @@ export default function RunReport({ eventId, filterRequest = null }) {
     }
   };
 
+  // Opens the runner's pass (the same page they get on WhatsApp) in a new tab.
+  const handleViewPass = (item) => {
+    setRowMenu(null);
+    if (item.state === "notRegistered" || !item.qrNumber || item.qrNumber === "-") {
+      showError("This person has not registered yet, so there is no pass to view.");
+      return;
+    }
+    window.open(buildRunPassLink(item.qrNumber), "_blank", "noopener,noreferrer");
+  };
+
   const handleResendOne = async (item) => {
     setRowMenu(null);
     try {
@@ -659,6 +670,10 @@ export default function RunReport({ eventId, filterRequest = null }) {
           role="menu"
           style={{ position: "fixed", top: rowMenu.top, left: rowMenu.left, right: "auto" }}
         >
+          <button type="button" role="menuitem" className="runPage__menuItem" onClick={() => handleViewPass(rowMenu.item)}>
+            <FaEye />
+            View Pass
+          </button>
           <button type="button" role="menuitem" className="runPage__menuItem" onClick={() => handleResendOne(rowMenu.item)}>
             <FaPaperPlane />
             Resend QR
