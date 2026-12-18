@@ -38,13 +38,13 @@ export const deleteContactBookApi = async (ids) => {
 export const exportContactBookApi = async (params) => {
   try {
     const response = await api.get("/contact-book/export", { params, responseType: "blob" });
-    return { blob: response.data, fileName: "Contact_Book.xlsx" };
+    return { blob: new Blob([response.data], { type: "text/csv;charset=utf-8" }), fileName: "Contact_Book.csv" };
   } catch (error) {
     throw await normalizeBlobError(error);
   }
 };
 
-// Import a .xlsx / .csv. tag = "lr" (Let's Run), "cl" (saved in City Lifestyle) or "cafe" (saved in Cafe Launching).
+// Import a .csv (Excel: Save As -> CSV UTF-8). tag = "lr" (Let's Run), "cl" (saved in City Lifestyle) or "cafe" (saved in Cafe Launching).
 // -> { success, message, data: { tagLabel, total, added, merged, unchanged, skipped, problems: [{ row, name, mobile, reason }] } }
 export const importContactBookApi = async (file, tag) => {
   const form = new FormData();

@@ -8,7 +8,7 @@ import "../assets/CSS/CreateContactModal.css";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
-// Import a .xlsx / .csv into the Contact Book.
+// Import a .csv into the Contact Book.
 //   Source = Let's Run       -> saved in the Let's Run Contact Book
 //   Source = Parv  -> saved in the Parv Contact Book
 //   Source = Achieve  -> saved in the Achieve Contact Book
@@ -32,8 +32,8 @@ export default function ImportContactBookModal({ connected = {}, onClose, onImpo
     const chosen = e.target.files?.[0];
     e.target.value = "";
     if (!chosen) return;
-    if (!/\.(csv|xlsx)$/i.test(chosen.name)) {
-      setError("Only .csv or .xlsx files are allowed.");
+    if (!/\.csv$/i.test(chosen.name)) {
+      setError("Only .csv files are allowed. In Excel use File -> Save As -> CSV (UTF-8).");
       return;
     }
     if (chosen.size > MAX_BYTES) {
@@ -103,8 +103,8 @@ export default function ImportContactBookModal({ connected = {}, onClose, onImpo
             </div>
 
             <div className="contactFieldGroup contactFieldGroupFull">
-              <label className="contactFieldLabel">File (.xlsx or .csv)</label>
-              <input ref={inputRef} type="file" accept=".csv,.xlsx" hidden onChange={pick} />
+              <label className="contactFieldLabel">File (.csv)</label>
+              <input ref={inputRef} type="file" accept=".csv" hidden onChange={pick} />
               <button type="button" className="referenceAddButton" onClick={() => inputRef.current?.click()} disabled={busy}>
                 <FaFileUpload /> {file ? "Change file" : "Choose file"}
               </button>

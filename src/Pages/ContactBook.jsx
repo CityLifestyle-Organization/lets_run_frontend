@@ -68,7 +68,7 @@ const STATUS_OPTIONS = [
   { value: "Inactive", label: "Inactive" },
 ];
 
-const SORTABLE_COLUMNS = ["name", "mobile", "companyName", "profession", "city", "lastRegisteredAt"];
+const SORTABLE_COLUMNS = ["name", "mobile", "companyName", "designation", "profession", "area", "email", "city", "state", "lastRegisteredAt"];
 
 const dash = (value) => (value === undefined || value === null || String(value).trim() === "" ? "-" : value);
 
@@ -91,8 +91,9 @@ export default function ContactBook() {
   const [referenceFilter, setReferenceFilter] = useState([]);
   const [professions, setProfessions] = useState([]);
   const [references, setReferences] = useState([]);
-  const [sortBy, setSortBy] = useState("createdAt");
-  const [sortOrder, setSortOrder] = useState("desc");
+  // Default = Full Name A -> Z (click a column heading to sort by it).
+  const [sortBy, setSortBy] = useState("name");
+  const [sortOrder, setSortOrder] = useState("asc");
 
   const [refreshKey, setRefreshKey] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -194,16 +195,17 @@ export default function ContactBook() {
   const selectedCount = Object.keys(selected).length;
 
   // ---------- export / sync ----------
-  const handleExportExcel = async () => {
+  const handleExportCsv = async () => {
     if (!total || exporting) return;
     setExporting(true);
     try {
       const ids = selectedCount > 0 ? Object.keys(selected).join(",") : undefined;
-      const { blob, fileName } = await exportContactBookApi({ ...filters, ids });
+      // Same order as the screen (sort column + direction).
+      const { blob, fileName } = await exportContactBookApi({ ...filters, ids, sortBy, sortOrder });
       saveBlob(blob, fileName);
-      showSuccess("Excel downloaded");
+      showSuccess("CSV downloaded");
     } catch (err) {
-      showError(getErrorText(err, "Failed to export Excel"));
+      showError(getErrorText(err, "Failed to export CSV"));
     } finally {
       setExporting(false);
     }
@@ -346,6 +348,13 @@ export default function ContactBook() {
 
     return [
       {
+        // Serial number 1, 2, 3 ... continues on the next pages (page 2 of 10 rows starts at 11).
+        key: "serial",
+        label: "No.",
+        sortable: false,
+        render: (m, rowIndex) => startIndex + rowIndex + 1,
+      },
+      {
         key: "select",
         sortable: false,
         headerClassName: "contactPage__checkCol",
@@ -461,7 +470,7 @@ export default function ContactBook() {
       },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [members, selected, allOnPageSelected, someOnPageSelected, openActionMenuId, deleting, sortBy, sortOrder, currentPage]);
+  }, [members, selected, allOnPageSelected, someOnPageSelected, openActionMenuId, deleting, sortBy, sortOrder, currentPage, rowsPerPage]);
 
   return (
     <CommonListLayout
@@ -516,14 +525,14 @@ export default function ContactBook() {
               Add Contact
             </button>
 
-            <button type="button" className="contactPage__createButton" onClick={handleExportExcel} disabled={!total || exporting}>
+            <button type="button" className="contactPage__createButton" onClick={handleExportCsv} disabled={!total || exporting}>
               <FaDownload />
-              {exporting ? "Exporting..." : `Export Excel (${selectedCount > 0 ? selectedCount : total})`}
+              {exporting ? "Exporting..." : `Export CSV (${selectedCount > 0 ? selectedCount : total})`}
             </button>
 
             <button type="button" className="contactPage__createButton" onClick={() => setIsImportOpen(true)}>
               <FaFileExcel />
-              Import Excel / CSV
+              Import CSV
             </button>
 
             {(connected.cl || connected.cafe || connected.creator || connected.sparkle) && (
@@ -654,7 +663,7 @@ export default function ContactBook() {
             loadingMessage="Loading contacts..."
             error={error}
             errorMessage="Failed to load contacts."
-            emptyMessage="No contacts found. Use Add Contact or Import Excel / CSV to add contacts."
+            emptyMessage="No contacts found. Use Add Contact or Import CSV to add contacts."
             stateCellClassName="contactPage__stateCell"
             stateCellStyle={{}}
             rowClassName={(m) => (openActionMenuId === m._id ? "contactPage__rowActive" : "")}
