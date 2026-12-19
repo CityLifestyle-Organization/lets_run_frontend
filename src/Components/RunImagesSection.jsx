@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FaUpload } from "react-icons/fa";
+import { FaTicketAlt, FaUpload } from "react-icons/fa";
 import { showError } from "../utilits/toast";
+import runLogo from "../assets/images/run/lets-run-black.png";
+import defaultBgDesktop from "../assets/images/run/bg-desktop.jpg";
+import defaultBgMobile from "../assets/images/run/bg-mobile.jpg";
 
 // Let's Run backgrounds of ONE event (Create / Edit Event).
 //   Public form  (/lets-run)          -> desktop + mobile background
@@ -35,6 +38,7 @@ const GROUPS = [
   },
   {
     title: "Pass background",
+    preview: "pass",
     hint: "Shown behind the entry pass people get on WhatsApp (/ticket).",
     fields: [
       { key: "passBgDesktop", label: "Desktop", size: "e.g. 1920 x 1080", shape: "wide" },
@@ -148,6 +152,75 @@ function ImageBox({ field, state, existingUrl, onChange }) {
   );
 }
 
+// image that is currently chosen for one key: the new file, else the saved url
+function useShownImage(state, existingUrl) {
+  const file = state?.file || null;
+  const removed = Boolean(state?.removed);
+  const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => objectUrl && URL.revokeObjectURL(objectUrl), [objectUrl]);
+  return objectUrl || (!removed && existingUrl) || "";
+}
+
+// Live preview of the entry pass on the chosen background (shown beside the upload boxes).
+// Same fallback as the real pass: mobile empty -> desktop image -> website default.
+function PassPreview({ desktopState, mobileState, existing }) {
+  const [mode, setMode] = useState("mobile");
+  const desktop = useShownImage(desktopState, existing.passBgDesktop || "");
+  const mobile = useShownImage(mobileState, existing.passBgMobile || "");
+
+  const bg =
+    mode === "mobile"
+      ? mobile || desktop || defaultBgMobile
+      : desktop || defaultBgDesktop;
+  const isDefault = mode === "mobile" ? !mobile && !desktop : !desktop;
+
+  return (
+    <div className="runImages__preview">
+      <div className="runImages__previewHead">
+        <span className="runImages__previewTitle">Preview</span>
+        <div className="runImages__previewTabs" role="tablist">
+          {["mobile", "desktop"].map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              className={`runImages__previewTab ${mode === m ? "is-active" : ""}`}
+              onClick={() => setMode(m)}
+            >
+              {m === "mobile" ? "Mobile" : "Desktop"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        className={`runImages__screen runImages__screen--${mode}`}
+        style={{ backgroundImage: `url("${bg}")` }}
+      >
+        <div className="runImages__miniPass">
+          <div className="runImages__miniTop">
+            <span className="runImages__miniBadge">
+              <FaTicketAlt aria-hidden="true" /> Official Entry Pass
+            </span>
+            <img src={runLogo} alt="" className="runImages__miniLogo" />
+            <span className="runImages__miniDate">29TH NOVEMBER 2026</span>
+          </div>
+          <div className="runImages__miniBottom">
+            <i className="runImages__miniLine" />
+            <i className="runImages__miniLine runImages__miniLine--short" />
+            <i className="runImages__miniQr" />
+            <span className="runImages__miniValid">Valid Entry Pass</span>
+          </div>
+        </div>
+      </div>
+      <small className="runImages__previewNote">
+        {isDefault ? "Default background" : "Your uploaded background"}
+      </small>
+    </div>
+  );
+}
+
 export default function RunImagesSection({ value = {}, existing = {}, onChange }) {
   return (
     <div className="createEvent__fieldGroup runImages">
@@ -163,16 +236,25 @@ export default function RunImagesSection({ value = {}, existing = {}, onChange }
             <strong>{group.title}</strong>
             <span>{group.hint}</span>
           </div>
-          <div className="runImages__items">
-            {group.fields.map((field) => (
-              <ImageBox
-                key={field.key}
-                field={field}
-                state={value[field.key]}
-                existingUrl={existing[field.key] || ""}
-                onChange={onChange}
+          <div className={group.preview ? "runImages__groupBody" : undefined}>
+            <div className="runImages__items">
+              {group.fields.map((field) => (
+                <ImageBox
+                  key={field.key}
+                  field={field}
+                  state={value[field.key]}
+                  existingUrl={existing[field.key] || ""}
+                  onChange={onChange}
+                />
+              ))}
+            </div>
+            {group.preview === "pass" && (
+              <PassPreview
+                desktopState={value.passBgDesktop}
+                mobileState={value.passBgMobile}
+                existing={existing}
               />
-            ))}
+            )}
           </div>
         </div>
       ))}
