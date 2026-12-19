@@ -13,6 +13,7 @@ import { clearEventState } from "../redux/event/eventSlice";
 import { showSuccess, showError } from "../utilits/toast";
 import RichTextEditor from "../Components/RichTextEditor";
 import RunImagesSection, { RUN_IMAGE_KEYS } from "../Components/RunImagesSection";
+import RunPassPreview from "../Components/RunPassPreview";
 import "../assets/CSS/RichTextEditor.css";
 import "../assets/CSS/CreateEvent.css";
 import Sidebar from '../Components/Sidebar';
@@ -1208,7 +1209,7 @@ export default function CreateEvent() {
           </div>
 
           {/* PART 2 - Let's Run messages and images (all optional) */}
-          <div className={`createEvent__grid ${activePart === 2 ? "" : "createEvent__grid--hidden"}`}>
+          <div className={`createEvent__grid createEvent__grid--design ${activePart === 2 ? "" : "createEvent__grid--hidden"}`}>
             <div className="createEvent__column">
               <section className="createEvent__card">
                 <div className="createEvent__cardHead">
@@ -1414,6 +1415,22 @@ export default function CreateEvent() {
                 existing={existingRunImages}
                 onChange={handleRunImageChange}
               />
+              </section>
+            </div>
+
+            <div className="createEvent__column createEvent__column--preview">
+              <section className="createEvent__card">
+                <div className="createEvent__cardHead">
+                  <h3 className="createEvent__cardTitle">Pass preview</h3>
+                  <p className="createEvent__cardSub">How the guest pass will look with the images above.</p>
+                </div>
+                <RunPassPreview
+                  imageEdits={runImageEdits}
+                  existing={existingRunImages}
+                  title={formData.title}
+                  venueName={formData.venueName}
+                  address={formData.address}
+                />
               </section>
             </div>
           </div>

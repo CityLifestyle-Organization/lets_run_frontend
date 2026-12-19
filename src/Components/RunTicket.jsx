@@ -67,7 +67,9 @@ const backgroundVars = (bg) => {
   return vars;
 };
 
-export default function RunTicket({ invite }) {
+// preview = "phone" | "desktop": used by the Create / Edit Event preview (Components/RunPassPreview.jsx)
+// so the same pass can be drawn with the phone or the desktop background whatever the window size is.
+export default function RunTicket({ invite, preview = "" }) {
   useMontserrat();
   const { event } = invite;
   const used = invite.isUsed;
@@ -104,7 +106,10 @@ export default function RunTicket({ invite }) {
   };
 
   return (
-    <div className="runTicket" style={backgroundVars(event.passBackground)}>
+    <div
+      className={`runTicket${preview ? ` runTicket--preview runTicket--${preview}` : ""}`}
+      style={backgroundVars(event.passBackground)}
+    >
       <main className="runTicket__pass">
         <section className="runTicket__part runTicket__part--top">
           <span className="runTicket__badge">

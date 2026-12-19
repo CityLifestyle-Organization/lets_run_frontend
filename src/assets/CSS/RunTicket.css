@@ -23,6 +23,23 @@
   }
 }
 
+/* Preview inside Create / Edit Event: the pass keeps its real size, the preview frame scales it down.
+   Phone / Desktop force the matching background, whatever the window width is. */
+.runTicket--preview {
+  min-height: 0;
+  padding: 24px 20px 30px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.runTicket--phone {
+  background-image: var(--rt-bg-mobile, url("../images/run/bg-mobile.jpg"));
+}
+
+.runTicket--desktop {
+  background-image: var(--rt-bg-desktop, url("../images/run/bg-desktop.jpg"));
+}
+
 /* ---------- pass (two parts, notches on every corner) ---------- */
 .runTicket__pass {
   width: 100%;
