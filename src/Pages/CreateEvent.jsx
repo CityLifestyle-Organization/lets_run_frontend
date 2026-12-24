@@ -375,6 +375,16 @@ export default function CreateEvent() {
   const endDateTimeRef = useRef(null);
   const uploadImageInputRef = useRef(null);
 
+  const [showPassPreview, setShowPassPreview] = useState(false);
+
+  // Esc closes the pass popup.
+  useEffect(() => {
+    if (!showPassPreview) return undefined;
+    const onKey = (e) => e.key === "Escape" && setShowPassPreview(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showPassPreview]);
+
   // Generate/revoke the image preview URL whenever the selected file changes.
   useEffect(() => {
     if (!uploadedImage) {
@@ -1410,6 +1420,9 @@ export default function CreateEvent() {
                   <h3 className="createEvent__cardTitle">Let&apos;s Run images</h3>
                   <p className="createEvent__cardSub">Background of the registration page and the pass, and the logo of the Yes / No page. Optional.</p>
                 </div>
+                <button type="button" className="passModal__open" onClick={() => setShowPassPreview(true)}>
+                  View Pass
+                </button>
               <RunImagesSection
                 value={runImageEdits}
                 existing={existingRunImages}
@@ -1418,11 +1431,27 @@ export default function CreateEvent() {
               </section>
             </div>
 
-            <div className="createEvent__column createEvent__column--preview">
-              <section className="createEvent__card">
-                <div className="createEvent__cardHead">
+          </div>
+
+          {showPassPreview && (
+            <div className="passModal" onClick={() => setShowPassPreview(false)}>
+              <div
+                className="passModal__box"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Pass preview"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="passModal__head">
                   <h3 className="createEvent__cardTitle">Pass preview</h3>
-                  <p className="createEvent__cardSub">How the guest pass will look with the images above.</p>
+                  <button
+                    type="button"
+                    className="passModal__close"
+                    aria-label="Close"
+                    onClick={() => setShowPassPreview(false)}
+                  >
+                    &times;
+                  </button>
                 </div>
                 <RunPassPreview
                   imageEdits={runImageEdits}
@@ -1431,9 +1460,9 @@ export default function CreateEvent() {
                   venueName={formData.venueName}
                   address={formData.address}
                 />
-              </section>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="createEvent__actions">
             <button type="button" className="createEvent__closeButton" onClick={handleClose}>
