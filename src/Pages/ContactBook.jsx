@@ -89,6 +89,8 @@ export default function ContactBook() {
   const [status, setStatus] = useState("");
   const [professionFilter, setProfessionFilter] = useState([]);
   const [referenceFilter, setReferenceFilter] = useState([]);
+  const [eventTagFilter, setEventTagFilter] = useState([]);
+  const [eventTags, setEventTags] = useState([]);
   const [professions, setProfessions] = useState([]);
   const [references, setReferences] = useState([]);
   // Default = Full Name A -> Z (click a column heading to sort by it).
@@ -121,8 +123,9 @@ export default function ContactBook() {
       status: status || undefined,
       profession: joined(professionFilter, professions),
       reference: joined(referenceFilter, references),
+      eventTag: eventTagFilter.length ? eventTagFilter.join("|~|") : undefined,
     }),
-    [search, source, status, professionFilter, referenceFilter, professions, references]
+    [search, source, status, professionFilter, referenceFilter, professions, references, eventTagFilter]
   );
 
   // Debounced search box.
@@ -140,6 +143,7 @@ export default function ContactBook() {
       .then((res) => {
         setProfessions(res?.data?.professions || []);
         setReferences(res?.data?.references || []);
+        setEventTags(res?.data?.eventTags || []);
       })
       .catch(() => {
         setProfessions([]);
@@ -403,6 +407,23 @@ export default function ContactBook() {
             "-"
           ),
       }),
+      {
+        key: "eventTags",
+        label: "Event Tags",
+        sortable: false,
+        render: (m) =>
+          m.eventTags?.length ? (
+            <span className="contactBook__tags">
+              {m.eventTags.map((t) => (
+                <span key={t} className="contactBook__tag contactBook__tag--event">
+                  {t}
+                </span>
+              ))}
+            </span>
+          ) : (
+            "-"
+          ),
+      },
       sortableColumn("memberStatus", "Status", {
         render: (m) => (
           <span className={`memberPage__status ${m.memberStatus === "Inactive" ? "memberPage__status--inactive" : ""}`}>
@@ -641,6 +662,17 @@ export default function ContactBook() {
             placeholder="All References"
             searchPlaceholder="Search reference..."
             options={referenceOptions}
+          />
+
+          <MultiSelect
+            value={eventTagFilter}
+            onChange={(next) => {
+              setEventTagFilter(next);
+              setCurrentPage(1);
+            }}
+            placeholder="All Event Tags"
+            searchPlaceholder="Search event tag..."
+            options={eventTags.map((t) => ({ value: t, label: t }))}
           />
 
           <CommonSelect
